@@ -1,4 +1,4 @@
-# Mission 2 — What to Send and Where to Keep It
+# Mission 2 - What to Send and Where to Keep It
 
 Module 2: The Doorbell's Ears
 
@@ -10,7 +10,22 @@ and verify flash persistence and CRC integrity across a full power cycle. This
 report records the predictions, measurements, and gaps required by the project
 README.
 
-## 2. Team roles
+## 2. Background
+
+Mission 2 evaluates audio sampling and quantisation, temporary recording
+capacity, and persistent storage. An 8 kHz stream has a 4 kHz Nyquist limit,
+so content above that frequency must be filtered before downsampling to avoid
+aliasing. SQNR compares signal power with quantisation-error power. SRAM and
+PSRAM hold temporary recordings; LittleFS stores recordings across resets.
+
+The board is an ESP32-S3-DevKitC-1 N16R8. The ports used were:
+
+| Port | Interface | Mission 2 use |
+|---|---|---|
+| COM7 | ESP32-S3 native USB CDC | Capacity probes and 144-clip flash save |
+| COM6 | CH343 USB-to-UART bridge | Seeded PSRAM power-cycle check and final flash verification |
+
+### Team roles
 
 | Role | Assigned person |
 |---|---|
@@ -19,7 +34,7 @@ README.
 | Skeptic | Ram charan |
 | Scribe | Shlok Choudhary |
 
-## 3. Predictions
+## 3. Prediction
 
 The 48 kHz `_silence` clip contains a regulator whine above the 4 kHz Nyquist
 frequency of an 8 kHz stream. If its peak is 7,217 Hz, it should alias to
@@ -68,7 +83,16 @@ streamed at real-time speed with 320-sample packets; PSRAM was streamed at 2x
 with the same packet size. The all-clip save used filtered 8 kHz int8 at
 `S=0.75`, appended one clip at a time to `/rec.bin`, and checked the full flash
 dump against the expected bytes and CRC. Results are in
-`tests/test_audio_analysis.py` and the CSV files listed in section 8.
+`tests/test_audio_analysis.py` and the supporting CSV files in section 5.
+
+### Mission 2 role actions
+
+| Role | Work carried out |
+|---|---|
+| Builder | Completed the sketch's LittleFS `SAVE` and `FCLEAR` commands and the reusable offline and storage-analysis helpers. |
+| Measurer | Recorded all-clip SQNR, allocation limits, full-buffer CRCs, flash usage, and pre/post power-cycle state. |
+| Skeptic | Excluded unpaced CRC-error runs, validated resumed flash data against an exact prefix, and checked a seeded PSRAM record across a physical power cycle. |
+| Scribe | Organized predictions, measurements, gaps, figures, and supporting CSV results in this report. |
 
 ## 5. Observations
 
@@ -79,6 +103,8 @@ spectrum placed it at 783 Hz, matching the prediction. With `antialias=True`,
 the whine was suppressed before decimation. The filter must run before
 sampling because frequencies above the new Nyquist limit otherwise fold into
 the sampled band.
+
+![Silence spectra at 48 kHz, unfiltered 8 kHz, and filtered 8 kHz.](silence_spectra.png)
 
 ### Format selection across all clips
 
@@ -103,6 +129,9 @@ The lower silence SQNR reflects the very low signal power; it is not a clipping
 result. The full per-clip measurements are in
 [format_selection_results.csv](format_selection_results.csv).
 
+![Per-clip SQNR distributions for the three filtered 8 kHz candidate formats.](format_selection_sqnr.png)
+![Representative 16 kHz word and silence quantisation comparison.](sqnr_comparison.png)
+
 ### Usable recording capacity
 
 | Storage | Board-reported size/largest block | Largest tested allocation | 16 kHz int16 equivalent | 16 kHz int8 equivalent | Full transfer |
@@ -114,6 +143,8 @@ Both verified full-capacity transfers reported zero store-full events, sequence
 gaps, or receive CRC errors. The int8 durations are byte-capacity equivalents;
 the capacity probes and full-payload checks used int16 sample framing. The
 complete probe history is in [storage_results.csv](storage_results.csv).
+
+![Verified SRAM and PSRAM allocations alongside LittleFS and dataset sizes.](storage_capacity.png)
 
 ### Flash save and persistence
 
@@ -147,9 +178,25 @@ is in [psram_reset_results.csv](psram_reset_results.csv),
 [power_cycle_results.csv](power_cycle_results.csv), and
 [psram_power_cycle_results.csv](psram_power_cycle_results.csv).
 
+![LittleFS partition usage after saving the 144-clip dataset.](flash_utilization.png)
+
+### Supporting data
+
+Per-clip format results, representative SQNR data, allocation probes, flash
+append checks, and reset/power-cycle results are retained in these files:
+
+- [sqnr_results.csv](sqnr_results.csv) and [format_selection_results.csv](format_selection_results.csv): per-clip quantisation measurements.
+- [storage_results.csv](storage_results.csv): SRAM/PSRAM capacity probes and full-transfer CRC results.
+- [flash_clip_results.csv](flash_clip_results.csv) and [flash_results.csv](flash_results.csv): per-clip append checks and whole-dataset CRC results.
+- [psram_reset_results.csv](psram_reset_results.csv), [power_cycle_results.csv](power_cycle_results.csv), and [psram_power_cycle_results.csv](psram_power_cycle_results.csv): reset and power-cycle evidence.
+
+[test_plot.py](../../tests/test_plot.py) regenerates the Mission 1 and Mission 2
+Matplotlib figures. The Mission 2 quantisation helpers and unit tests are in
+[test_audio_analysis.py](../../tests/test_audio_analysis.py).
+
 ## 6. Analysis
 
-### Prediction → measurement → explain the gap
+### Prediction -> measurement -> gap
 
 | Check | Prediction | Measurement | Gap and explanation |
 |---|---|---|---|
@@ -159,26 +206,6 @@ is in [psram_reset_results.csv](psram_reset_results.csv),
 | N16R8 PSRAM | 8,388,608-byte chip capacity | Maximum contiguous allocation 8,257,524 bytes | -131,084 bytes from chip size. The full largest allocation was nevertheless streamed and CRC-verified. |
 | 144-clip int8 data in LittleFS | 1,152,000 raw bytes plus filesystem overhead | 1,163,264 bytes used in a 1,441,792-byte partition | 11,264 bytes above raw audio; 278,528 bytes remain. The dataset fits with measured margin. |
 | 64-byte PSRAM record after full power cycle | The volatile record is expected to be cleared | 64 bytes and CRC `ffbae609` verified before unplug; 0 stored bytes and empty dump after reconnect; 8 MiB PSRAM detected | The record did not survive power loss, consistent with PSRAM being volatile. |
-
-### Findings by role
-
-- **Builder:** completed LittleFS `SAVE`/`FCLEAR` handling, flash append
-  verification, PSRAM/SRAM measurement support, and reusable offline analysis
-  in `tests/test_audio_analysis.py`. Mission plots remain in the shared
-  `tests/test_plot.py`.
-- **Measurer:** verified maximum allocations of 221,172 bytes SRAM and
-  8,257,524 bytes PSRAM. Both full-capacity transfers passed stored-byte and
-  CRC checks. All 144 selected-format clips were saved and verified in flash.
-- **Skeptic:** an earlier unpaced full-buffer run reported receive CRC errors
-  and timed out, so it is excluded as a successful transfer. Paced full-capacity
-  transfers passed. The flash save also encountered interrupted serial
-  sessions; resume was allowed only after the existing prefix matched the
-  expected dataset, and final dump bytes plus CRC were checked. The selected
-  format's per-class table keeps the low `_silence` SQNR visible rather than
-  hiding it in one aggregate.
-- **Scribe:** predictions, measurements, gaps, transfer limits, and the
-  full power-cycle result are recorded in this report and its linked CSV
-  evidence.
 
 ### Format decision
 
@@ -190,31 +217,22 @@ raw dataset exceeds the measured LittleFS partition. This is a storage and
 quantisation decision; it does not establish classifier accuracy or complete
 the later Mission 4 and Mission 5 targets.
 
-## 7. Completion status
+## 7. What we learnt
 
-All Mission 2 README targets are complete. The flash dataset survived the
-physical power cycle byte-for-byte with CRC `a640f03c`; the seeded 64-byte
-PSRAM record was cleared by power loss, while the board detected PSRAM again
-after reconnect.
+- Filtering before decimation suppresses the 7,217 Hz whine that aliases to 783 Hz in an unfiltered 8 kHz stream.
+- Int8 at 8 kHz with `S=0.75` stores all 144 clips in LittleFS with 278,528 bytes remaining and no clipped samples in this dataset.
+- Int16 has much higher SQNR, but its 2,304,000-byte raw dataset does not fit in the current LittleFS partition.
+- The largest verified buffers were 221,172 bytes in SRAM and 8,257,524 bytes in PSRAM; both full-capacity transfer CRC checks passed.
+- Flash persisted through a physical power cycle with an exact byte match and CRC `a640f03c`; the seeded 64-byte PSRAM record did not survive, while 8 MiB of PSRAM was detected again.
+- The `_silence` class has a lower median SQNR than word classes, so feature and classifier validation remains necessary before selecting a production format.
 
-## 8. Evidence and reproducibility
+## 8. LLM log
 
-| Artifact | Contents |
-|---|---|
-| [format_selection_results.csv](format_selection_results.csv) | Per-clip SQNR, clipping, and byte counts for all tested 8 kHz formats |
-| [sqnr_results.csv](sqnr_results.csv) | Representative 16 kHz word and silence quantisation measurements |
-| [storage_results.csv](storage_results.csv) | SRAM/PSRAM capacity probes and full-transfer CRC results |
-| [flash_clip_results.csv](flash_clip_results.csv) | Per-clip flash save counts and CRCs |
-| [flash_results.csv](flash_results.csv) | Whole-dataset flash size, CRC, and reconnect dump verification |
-| [psram_reset_results.csv](psram_reset_results.csv) | PSRAM record availability after firmware reset |
-| [power_cycle_results.csv](power_cycle_results.csv) | Whole-dataset byte and CRC verification plus the PSRAM buffer state after power loss; the buffer was not seeded for this check |
-| [psram_power_cycle_results.csv](psram_power_cycle_results.csv) | Seeded 64-byte PSRAM record checked immediately before and after a physical power cycle |
-| [silence_spectra.png](silence_spectra.png) | 48 kHz, unfiltered 8 kHz, and filtered 8 kHz spectra |
-| [sqnr_comparison.png](sqnr_comparison.png) | Representative word/silence comparison at 16 kHz |
-| [format_selection_sqnr.png](format_selection_sqnr.png) | SQNR distributions across all 144 clips and candidate formats |
-| [storage_capacity.png](storage_capacity.png) | Verified SRAM, PSRAM, LittleFS, and dataset capacities |
-| [flash_utilization.png](flash_utilization.png) | Saved data, filesystem overhead, and free LittleFS space |
-
-Run `python tests/test_plot.py` to regenerate the Mission 1 and Mission 2
-figures. Run `python -m unittest discover -s tests -p "test_audio_analysis.py"`
-to validate the Mission 2 quantisation and packing helpers.
+No separate LLM numerical prediction was used for Mission 2. The alias,
+quantisation, and storage expectations above were calculated from the stated
+sampling and byte-count formulas, then checked against the spectra, all-clip
+CSV data, and board measurements. The Mission 1 USB estimate and its measured
+gap are documented in [the LLM log](../llm_log.md); that estimate was not used
+to predict memory capacity or flash persistence. Before Mission 3, the README
+requires a separate 512-point FFT time estimate; that query and its
+measurement comparison have not yet been recorded.
