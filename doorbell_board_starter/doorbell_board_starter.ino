@@ -10,7 +10,8 @@
 //   STREAM fs=16000 fmt=i16 scale=1.0 win=480 hop=320 nfft=512 mels=40 mfcc=0 feat=1 store=psram max=8000000
 //        -> READY ...  then the port switches to BINARY mode until an END frame or 3 s of silence
 //        (feat=0 skips the features: the board only receives and stores)
-//   SAVE                     -> TODO (Mission 2): copy the stored stream to flash so it survives a power cut
+//   SAVE                     -> append the stored stream to /rec.bin in LittleFS and verify its CRC
+//   FCLEAR                   -> remove /rec.bin so a new dataset can be written
 //   DUMP <sram|psram|flash>  -> DATA <n>, then n raw bytes
 //   CRC  <sram|psram|flash>  -> CRC where= n= crc=
 //
@@ -58,6 +59,13 @@ static void freeStore() { free(storeBuf); storeBuf = nullptr; storeCap = storeLe
 static FeaturePipeline feat;
 static float *fbuf = nullptr; static int fcount = 0;   // window being filled
 static float *fout = nullptr;
+// Release every temporary feature allocation, including early error paths.
+static void freeFeatureBuffers() {
+  feat.end();
+  free(fbuf); fbuf = nullptr;
+  free(fout); fout = nullptr;
+  fcount = 0;
+}
 struct Stats {
   uint32_t framesOk, badCrc, badLen, seqGaps, dup, samples, storeFull, featSent;
   uint32_t maxUs, uartOverflow; uint64_t sumUs; uint32_t t0, tLast; int32_t lastSeq;
@@ -110,7 +118,7 @@ static void finishStream(Stream &s, const char *why) {
     st.storeFull, st.featSent, st.maxUs, st.featSent ? (unsigned)(st.sumUs / st.featSent) : 0,
     (unsigned)uartErrors, secs_ms);
   sendFrame(s, 'S', 0, (const uint8_t *)txt, n);
-  feat.end(); free(fbuf); fbuf = nullptr; free(fout); fout = nullptr;
+  freeFeatureBuffers();
 }
 
 static bool kv(const char *line, const char *key, char *out, size_t cap) {
@@ -139,6 +147,9 @@ static void runStream(Stream &s, const char *line) {
   else { s.printf("ERR fmt must be f32, i16 or i8\n"); return; }
   if (!feat.begin(c)) { s.printf("ERR feature settings (nfft power of 2, win<=nfft, mels<=128, mfcc<=mels)\n"); return; }
   fbuf = (float *)malloc(sizeof(float) * c.win); fout = (float *)malloc(sizeof(float) * feat.outSize());
+  if (!fbuf || !fout) {
+    s.printf("ERR feature buffers\n"); freeFeatureBuffers(); return;
+  }
   fcount = 0;
 
   char where[8] = "none"; size_t want = 0;
@@ -146,16 +157,16 @@ static void runStream(Stream &s, const char *line) {
   if (kv(line, "max", v, sizeof v)) want = strtoul(v, nullptr, 10);
   freeStore();
   if (strcmp(where, "none")) {
-    if (!want) { s.printf("ERR store needs max=<bytes>\n"); feat.end(); return; }
+    if (!want) { s.printf("ERR store needs max=<bytes>\n"); freeFeatureBuffers(); return; }
     uint32_t caps = !strcmp(where, "psram") ? (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
                   : !strcmp(where, "sram") ? (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : 0;
-    if (!caps) { s.printf("ERR store must be none, sram or psram\n"); feat.end(); return; }
-    if (caps & MALLOC_CAP_SPIRAM && !psramFound()) { s.printf("ERR no psram (Tools > PSRAM)\n"); feat.end(); return; }
+    if (!caps) { s.printf("ERR store must be none, sram or psram\n"); freeFeatureBuffers(); return; }
+    if (caps & MALLOC_CAP_SPIRAM && !psramFound()) { s.printf("ERR no psram (Tools > PSRAM)\n"); freeFeatureBuffers(); return; }
     storeBuf = (uint8_t *)heap_caps_malloc(want, caps);
     if (!storeBuf) {
       s.printf("ERR alloc %s want=%u largest=%u\n", where, (unsigned)want,
                (unsigned)heap_caps_get_largest_free_block(caps));
-      feat.end(); return;
+      freeFeatureBuffers(); return;
     }
     storeCap = want; strcpy(storeWhere, where);
   }
@@ -222,11 +233,81 @@ static void cmdInfo(Stream &s) {
 }
 
 static void cmdSave(Stream &s) {
-  // TODO Mission 2: write storeBuf (storeLen bytes) to the file REC_PATH with LittleFS,
-  // so the recording survives a power cut. Reply  OK SAVE n=<bytes> us=<time taken> crc=<crc32 hex>
-  // Clues: LittleFS.open(REC_PATH, "w"), f.write(ptr, len) in chunks, f.close(), crc32(storeBuf, storeLen).
-  // Before you write: does INFO's fs_total leave room? If not, which Tools settings decide it?
-  s.printf("ERR SAVE not written yet\n");
+  // Mission 2 persistence: append storeBuf/storeLen to REC_PATH in LittleFS
+  // so saved audio survives a board reset or power loss.
+  if (!fsOk) { s.printf("ERR SAVE filesystem unavailable\n"); return; }
+  if (!storeBuf || !storeLen) { s.printf("ERR SAVE no stored recording\n"); return; }
+
+  uint32_t started = micros();
+  size_t oldSize = 0;
+  if (LittleFS.exists(REC_PATH)) {
+    // Remember the current end so the verification below covers only this append.
+    File existing = LittleFS.open(REC_PATH, "r");
+    if (!existing) { s.printf("ERR SAVE cannot read existing file\n"); return; }
+    oldSize = existing.size();
+    existing.close();
+  }
+
+  // Append each recording. INFO reports LittleFS space; its partition size comes
+  // from the board Tools settings, and the host checks capacity before streaming.
+  File file = LittleFS.open(REC_PATH, "a");
+  if (!file) { s.printf("ERR SAVE cannot open file\n"); return; }
+  size_t written = 0;
+  static const size_t CHUNK_SIZE = 4096;
+  // Bound each write so long saves can service the watchdog between chunks.
+  while (written < storeLen) {
+    size_t amount = min(CHUNK_SIZE, storeLen - written);
+    size_t count = file.write(storeBuf + written, amount);
+    if (!count) break;
+    written += count;
+    delay(0);  // Keep the ESP32 watchdog serviced during longer writes.
+  }
+  file.flush();
+  file.close();
+  if (written != storeLen) {
+    s.printf("ERR SAVE short write n=%u expected=%u\n", (unsigned)written, (unsigned)storeLen);
+    return;
+  }
+
+  // Reopen the file and compare the appended range's CRC with the source buffer.
+  File check = LittleFS.open(REC_PATH, "r");
+  if (!check || check.size() != oldSize + storeLen || !check.seek(oldSize)) {
+    if (check) check.close();
+    s.printf("ERR SAVE verification open or size\n");
+    return;
+  }
+  uint8_t chunk[512];
+  // crcRaw uses the running, inverted CRC state; invert once after the read.
+  uint32_t checkCrc = 0xFFFFFFFFu;
+  size_t checked = 0;
+  while (checked < storeLen) {
+    size_t amount = min(sizeof(chunk), storeLen - checked);
+    size_t count = check.read(chunk, amount);
+    if (!count) break;
+    checkCrc = crcRaw(checkCrc, chunk, count);
+    checked += count;
+  }
+  check.close();
+  // Compare the LittleFS bytes with the active SRAM/PSRAM recording.
+  uint32_t expectedCrc = crc32(storeBuf, storeLen);
+  uint32_t actualCrc = ~checkCrc;
+  if (checked != storeLen || actualCrc != expectedCrc) {
+    s.printf("ERR SAVE verification bytes=%u crc=%08x expected=%08x\n",
+             (unsigned)checked, (unsigned)actualCrc, (unsigned)expectedCrc);
+    return;
+  }
+
+  // Report appended bytes, new file size, elapsed time, and the verified CRC32.
+  s.printf("OK SAVE n=%u total=%u us=%u crc=%08x\n", (unsigned)storeLen,
+           (unsigned)(oldSize + storeLen), (unsigned)(micros() - started),
+           (unsigned)actualCrc);
+}
+
+static void cmdClearFlash(Stream &s) {
+  if (!fsOk) { s.printf("ERR FCLEAR filesystem unavailable\n"); return; }
+  if (!LittleFS.exists(REC_PATH)) { s.printf("OK FCLEAR removed=0\n"); return; }
+  if (!LittleFS.remove(REC_PATH)) { s.printf("ERR FCLEAR remove failed\n"); return; }
+  s.printf("OK FCLEAR removed=1\n");
 }
 
 static void cmdDump(Stream &s, const char *where, bool crcOnly) {
@@ -263,6 +344,7 @@ static void handle(Stream &s, char *line) {
   }
   else if (!strcmp(cmd, "STREAM")) runStream(s, line);
   else if (!strcmp(cmd, "SAVE")) cmdSave(s);
+  else if (!strcmp(cmd, "FCLEAR")) cmdClearFlash(s);
   else if (!strcmp(cmd, "DUMP")) cmdDump(s, a, false);
   else if (!strcmp(cmd, "CRC")) cmdDump(s, a, true);
   else if (!strcmp(cmd, "FREE")) { freeStore(); s.printf("OK FREE\n"); }

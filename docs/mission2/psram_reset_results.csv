@@ -1,0 +1,2 @@
+port,psram_size_bytes,probe_bytes_before_reset,crc32_before_reset,after_reset_stored_bytes,after_reset_crc_bytes,after_reset_dump_bytes,logical_record_survived_reset,interpretation
+COM7,8388608,64,056acb21,0,0,0,False,The stream record is no longer addressable after the sketch restarts.

@@ -1,0 +1,2 @@
+port,interface,test_payload_bytes,pre_cycle_bytes,pre_cycle_expected_crc32,pre_cycle_board_crc32,pre_cycle_dump_matches_payload,pre_cycle_frames_ok,pre_cycle_bad_crc,pre_cycle_seq_gaps,post_cycle_psram_size_bytes,post_cycle_bytes,post_cycle_crc32,post_cycle_dump_matches_payload,record_survived_power_cycle
+COM6,USB-to-UART bridge (COM/UART port),64,64,ffbae609,ffbae609,True,2,0,0,8388608,0,00000000,False,False

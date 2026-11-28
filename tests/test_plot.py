@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import statistics
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -20,6 +21,13 @@ from matplotlib.patches import Patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+TESTS_DIR = Path(__file__).resolve().parent
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
+
+# Reuse the same reproducible spectrum calculation as the Mission 2 workbench.
+from test_audio_analysis import plot_silence_spectra
+
 # Keep Mission 1's input CSVs and generated figures together with its report.
 MISSION_DIR = ROOT / "docs" / "mission1"
 TRIALS_FILE = MISSION_DIR / "throughput_trials.csv"
@@ -31,6 +39,15 @@ FEATURE_FILE = MISSION_DIR / "feature_return_rate.png"
 PACKET_DATA_FILE = MISSION_DIR / "packet_size_effect.csv"
 REALTIME_DATA_FILE = MISSION_DIR / "realtime_capacity.csv"
 FEATURE_DATA_FILE = MISSION_DIR / "feature_return_rate.csv"
+MISSION2_DIR = ROOT / "docs" / "mission2"
+SQNR_DATA_FILE = MISSION2_DIR / "sqnr_results.csv"
+SQNR_FIGURE_FILE = MISSION2_DIR / "sqnr_comparison.png"
+FORMAT_DATA_FILE = MISSION2_DIR / "format_selection_results.csv"
+FORMAT_FIGURE_FILE = MISSION2_DIR / "format_selection_sqnr.png"
+STORAGE_DATA_FILE = MISSION2_DIR / "storage_results.csv"
+FLASH_DATA_FILE = MISSION2_DIR / "flash_results.csv"
+STORAGE_FIGURE_FILE = MISSION2_DIR / "storage_capacity.png"
+FLASH_FIGURE_FILE = MISSION2_DIR / "flash_utilization.png"
 
 
 def read_speed_zero_trials() -> tuple[dict[int, list[float]], list[float]]:
@@ -346,6 +363,281 @@ def plot_feature_return_rate() -> Path:
     return FEATURE_FILE
 
 
+def plot_mission2_sqnr_comparison() -> Path:
+    """Compare measured SQNR for the word and silence clips across encodings."""
+    rows = read_records(SQNR_DATA_FILE)
+    row_map = {
+        (row["label"], int(row["bits"]), float(row["scale"])): row
+        for row in rows
+    }
+    categories = [("on", 0), ("_silence", 120)]
+    settings = [
+        (16, 1.0, "int16, S=1.0"),
+        (8, 1.0, "int8, S=1.0"),
+        (8, 0.5, "int8, S=0.5"),
+    ]
+    for label, _clip_id in categories:
+        for bits, scale, _legend in settings:
+            if (label, bits, scale) not in row_map:
+                raise ValueError(f"Missing SQNR result for {label}, int{bits}, S={scale}")
+
+    fig, ax = plt.subplots(figsize=(9.4, 5.6), constrained_layout=True)
+    bar_width = 0.24
+    group_positions = list(range(len(categories)))
+    colors = ["#176B87", "#D06B28", "#7D9B76"]
+
+    for setting_index, (bits, scale, legend) in enumerate(settings):
+        offset = (setting_index - (len(settings) - 1) / 2) * bar_width
+        positions = [position + offset for position in group_positions]
+        setting_rows = [row_map[(label, bits, scale)] for label, _ in categories]
+        sqnr_values = [float(row["sqnr_db"]) for row in setting_rows]
+        bars = ax.bar(
+            positions,
+            sqnr_values,
+            width=bar_width,
+            color=colors[setting_index],
+            label=legend,
+        )
+        for bar, value, row in zip(bars, sqnr_values, setting_rows):
+            ax.annotate(
+                f"{value:.1f} dB",
+                (bar.get_x() + bar.get_width() / 2, value),
+                xytext=(0, 4),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8,
+            )
+    ax.set_xticks(
+        group_positions,
+        [f"{label} (clip {clip_id})" for label, clip_id in categories],
+    )
+    ax.set_ylabel("SQNR (dB)")
+    ax.set_ylim(bottom=0)
+    ax.set_title(
+        "Quantisation SQNR by clip and encoding\n"
+        "16 kHz; antialias=True; full one-second clips"
+    )
+    ax.grid(True, axis="y", alpha=0.25)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=True)
+    fig.savefig(SQNR_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return SQNR_FIGURE_FILE
+
+
+def plot_mission2_format_selection() -> Path:
+    """Plot the per-clip SQNR distributions used to select the saved format."""
+    rows = [
+        row for row in read_records(FORMAT_DATA_FILE)
+        if row["sample_rate_hz"] == "8000" and row["antialias"].lower() == "true"
+    ]
+    settings = [
+        ("int8", 1.0, "int8, S=1.0"),
+        ("int8", 0.75, "int8, S=0.75"),
+        ("int16", 1.0, "int16, S=1.0"),
+    ]
+
+    grouped: list[list[float]] = []
+    labels: list[str] = []
+    clipped_counts: list[int] = []
+    for audio_format, scale, label in settings:
+        # Keep the plot tied to the recorded experiment rather than a hard-coded sample.
+        selected = [
+            row for row in rows
+            if row["format"] == audio_format and float(row["scale"]) == scale
+        ]
+        if len(selected) != 144:
+            raise ValueError(
+                f"Expected 144 rows for {audio_format} S={scale}; found {len(selected)}"
+            )
+        grouped.append([float(row["sqnr_db"]) for row in selected])
+        labels.append(label)
+        clipped_counts.append(sum(int(row["clipped_samples"]) for row in selected))
+
+    fig, ax = plt.subplots(figsize=(9.2, 5.6), constrained_layout=True)
+    colors = ["#D06B28", "#7D9B76", "#176B87"]
+    boxes = ax.boxplot(
+        grouped,
+        tick_labels=labels,
+        patch_artist=True,
+        showfliers=False,
+        whis=(0, 100),  # Whiskers show the complete observed range across 144 clips.
+        medianprops={"color": "#173442", "linewidth": 2},
+    )
+    for box, color in zip(boxes["boxes"], colors):
+        box.set_facecolor(color)
+        box.set_alpha(0.78)
+        box.set_edgecolor("#173442")
+
+    # Report each median explicitly so the selected scale is easy to compare.
+    for position, values in enumerate(grouped, start=1):
+        median = statistics.median(values)
+        ax.annotate(
+            f"median {median:.1f} dB",
+            (position, max(values)),
+            xytext=(0, 7),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+            color="#173442",
+        )
+    clip_note = "; ".join(
+        f"{label}: {count:,} clipped" for label, count in zip(labels, clipped_counts)
+    )
+    ax.text(
+        0.02,
+        0.98,
+        clip_note,
+        transform=ax.transAxes,
+        va="top",
+        fontsize=8,
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "white", "alpha": 0.9},
+    )
+    ax.set_ylabel("SQNR (dB)")
+    ax.set_ylim(bottom=min(min(values) for values in grouped) - 2,
+                top=max(max(values) for values in grouped) + 10)
+    ax.set_title(
+        "Filtered 8 kHz format selection\n"
+        "Per-clip SQNR distribution; 144 clips, 24 per class"
+    )
+    ax.grid(True, axis="y", alpha=0.25)
+    ax.set_axisbelow(True)
+    fig.savefig(FORMAT_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return FORMAT_FIGURE_FILE
+
+
+def plot_mission2_storage_capacity() -> Path:
+    """Compare measured buffer limits with the flash partition and audio file."""
+    storage_rows = read_records(STORAGE_DATA_FILE)
+    verified = {
+        row["storage"]: row
+        for row in storage_rows
+        if row["status"] == "verified_full_capacity"
+    }
+    if not {"sram", "psram"}.issubset(verified):
+        raise ValueError("Storage results must include verified SRAM and PSRAM limits")
+    flash = read_records(FLASH_DATA_FILE)
+    if len(flash) != 1:
+        raise ValueError("Expected one whole-dataset flash result row")
+    flash_row = flash[0]
+    capacities = [
+        ("SRAM buffer", int(verified["sram"]["stored_bytes"]), "#D06B28"),
+        ("Saved audio file", int(flash_row["expected_bytes"]), "#7D9B76"),
+        ("LittleFS partition", int(flash_row["fs_total"]), "#E3A43B"),
+        ("PSRAM buffer", int(verified["psram"]["stored_bytes"]), "#176B87"),
+    ]
+
+    fig, ax = plt.subplots(figsize=(9.2, 4.8), constrained_layout=True)
+    y_positions = list(range(len(capacities)))
+    for y_position, (label, size, color) in zip(y_positions, capacities):
+        # A logarithmic axis keeps the much smaller SRAM value legible beside PSRAM.
+        ax.scatter(size, y_position, s=85, color=color, edgecolor="white", zorder=3)
+        ax.annotate(
+            f"{size:,} B",
+            (size, y_position),
+            xytext=(9, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=9,
+            fontweight="bold",
+        )
+    ax.set_xscale("log")
+    ax.set_xlim(100_000, 20_000_000)
+    ax.set_yticks(y_positions, [item[0] for item in capacities])
+    ax.invert_yaxis()
+    ax.set_xlabel("Bytes (log scale)")
+    ax.set_title(
+        "Mission 2 measured storage capacities\n"
+        "Buffer values are verified maximum allocations; flash values are partition/file sizes"
+    )
+    ax.grid(True, axis="x", which="both", alpha=0.25)
+    ax.set_axisbelow(True)
+    fig.savefig(STORAGE_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return STORAGE_FIGURE_FILE
+
+
+def plot_mission2_flash_utilization() -> Path:
+    """Show the saved data, filesystem overhead, and free LittleFS space."""
+    rows = read_records(FLASH_DATA_FILE)
+    if len(rows) != 1:
+        raise ValueError("Expected one whole-dataset flash result row")
+    row = rows[0]
+    audio_bytes = int(row["expected_bytes"])
+    used_bytes = int(row["fs_used_after"])
+    total_bytes = int(row["fs_total"])
+    overhead_bytes = used_bytes - audio_bytes
+    free_bytes = total_bytes - used_bytes
+    if min(audio_bytes, overhead_bytes, free_bytes) < 0:
+        raise ValueError("Flash byte counts are inconsistent")
+
+    fig, ax = plt.subplots(figsize=(9.4, 3.4), constrained_layout=True)
+    y_position = 0
+    height = 0.46
+    ax.barh(y_position, audio_bytes, height=height, color="#176B87", label="Saved audio")
+    ax.barh(
+        y_position,
+        overhead_bytes,
+        left=audio_bytes,
+        height=height,
+        color="#D06B28",
+        label="Filesystem overhead",
+    )
+    ax.barh(
+        y_position,
+        free_bytes,
+        left=used_bytes,
+        height=height,
+        color="#A9C5A0",
+        label="Free space",
+    )
+    ax.text(
+        audio_bytes / 2,
+        y_position,
+        f"Audio\n{audio_bytes:,} B",
+        color="white",
+        ha="center",
+        va="center",
+        fontsize=9,
+        fontweight="bold",
+    )
+    ax.text(
+        used_bytes + free_bytes / 2,
+        y_position,
+        f"Free\n{free_bytes:,} B",
+        color="#173442",
+        ha="center",
+        va="center",
+        fontsize=9,
+        fontweight="bold",
+    )
+    # The overhead slice is too narrow for an in-bar label, so point to it explicitly.
+    ax.annotate(
+        f"Filesystem overhead: {overhead_bytes:,} B",
+        xy=(audio_bytes + overhead_bytes / 2, y_position + height / 2),
+        xytext=(audio_bytes * 0.83, 0.62),
+        arrowprops={"arrowstyle": "->", "color": "#9D4F19"},
+        ha="center",
+        fontsize=8,
+        color="#9D4F19",
+    )
+    ax.set_xlim(0, total_bytes)
+    ax.set_ylim(-0.42, 0.82)
+    ax.set_yticks([y_position], ["LittleFS"])
+    ax.set_xlabel("Partition bytes")
+    ax.set_title(
+        "Mission 2 flash usage after saving all 144 clips\n"
+        f"Total partition: {total_bytes:,} B; stored file plus overhead: {used_bytes:,} B"
+    )
+    ax.grid(True, axis="x", alpha=0.2)
+    ax.set_axisbelow(True)
+    fig.savefig(FLASH_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return FLASH_FIGURE_FILE
+
+
 def generate_mission1_plots() -> list[Path]:
     """Regenerate Mission 1 plots and return their artifact paths."""
     # Add Mission 1 outputs here so the runner can validate the full figure set.
@@ -357,6 +649,17 @@ def generate_mission1_plots() -> list[Path]:
         plot_feature_return_rate(),
     ]
     return outputs
+
+
+def generate_mission2_plots() -> list[Path]:
+    """Regenerate Mission 2 spectrum, SQNR, and storage plots from source data."""
+    return [
+        plot_silence_spectra(team=24),
+        plot_mission2_sqnr_comparison(),
+        plot_mission2_format_selection(),
+        plot_mission2_storage_capacity(),
+        plot_mission2_flash_utilization(),
+    ]
 
 
 def generate_all_mission_plots() -> list[Path]:

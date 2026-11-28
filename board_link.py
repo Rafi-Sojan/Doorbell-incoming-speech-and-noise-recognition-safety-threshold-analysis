@@ -93,15 +93,22 @@ class Board:
         time.sleep(0.05)
         self.ser.reset_input_buffer()
 
-    def save(self) -> dict:
-        """Copy the last stored stream to flash, so it survives a power cut."""
+    def save(self, timeout: float = 60.0) -> dict:
+        """Append the last stored stream to flash and return its CRC and length."""
         old = self.ser.timeout
-        self.ser.timeout = max(old, 60)
+        self.ser.timeout = max(old, timeout)
         try:
             rep = self.cmd("SAVE")
         finally:
             self.ser.timeout = old
         if not rep.startswith("OK"):
+            raise RuntimeError(rep)
+        return _kv(rep)
+
+    def clear_flash(self) -> dict:
+        """Remove only the saved recording file before beginning a new dataset."""
+        rep = self.cmd("FCLEAR")
+        if not rep.startswith("OK FCLEAR"):
             raise RuntimeError(rep)
         return _kv(rep)
 

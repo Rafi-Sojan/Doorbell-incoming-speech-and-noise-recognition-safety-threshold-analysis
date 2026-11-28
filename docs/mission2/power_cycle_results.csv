@@ -1,0 +1,2 @@
+port,interface,expected_bytes,dump_bytes,expected_crc32,board_flash_crc32,dump_crc32,dump_matches_expected,board_crc_matches_expected,stored_ram_after_power_cycle,psram_size_bytes,psram_bytes_after_power_cycle,psram_crc32_after_power_cycle,psram_record_seeded_before_power_cycle,psram_survival_tested,psram_record_survived_power_cycle
+COM6,USB-to-UART bridge (COM/UART port),1152000,1152000,a640f03c,a640f03c,a640f03c,True,True,0,8388608,0,00000000,False,False,not_tested

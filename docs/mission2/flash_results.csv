@@ -1,0 +1,2 @@
+team,clips,sample_rate_hz,antialias,format,scale,bytes_per_clip,expected_bytes,expected_crc32,flash_crc32_before_reset,flash_dump_matches_before_reset,fs_total,fs_used_before,fs_used_after,flash_crc32_after_reconnect,flash_dump_matches_after_reconnect,stored_bytes_after_reconnect,psram_size_after_reconnect
+24,144,8000,True,int8,0.75,8000,1152000,a640f03c,a640f03c,True,1441792,139264,1163264,a640f03c,True,0,8388608

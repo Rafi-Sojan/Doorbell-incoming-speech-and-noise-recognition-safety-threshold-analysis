@@ -71,15 +71,16 @@ Stream with `feat=False, store="none"` so the board only receives.
 
 ### Mission 2: What to send, and where to keep it (sampling, quantisation, storage)
 
-- [ ] Write `quantise()` and `pack()` / `unpack()` in NumPy for int16 and int8 with a scale S.
-- [ ] Plot spectra of a silence clip at 48 kHz and at 8 kHz without the filter. Find where the extra peak comes from and calculate its true frequency.
-- [ ] Repeat at 8 kHz with `antialias=True`, and explain why the filter must come before sampling.
-- [ ] Measure SQNR for int16 and int8, on a word clip and on a silence clip. Try a smaller S for int8.
-- [ ] Choose your sampling rate, format and scale, and justify them.
-- [ ] Find the longest recording that fits with `store="sram"`, then use `store="psram"`. If PSRAM refuses, find out why first.
-- [ ] **Code:** finish `cmdSave()` in the sketch so `SAVE` writes the recording to flash with LittleFS.
-- [ ] Make all 144 clips fit in flash (check `fs_total` in `info()`; find the Tools settings that decide it).
-- [ ] Unplug, replug, `dump("flash")` and check the CRC against what you sent. Did the PSRAM copy survive?
+- [X] Write `quantise()` and `pack()` / `unpack()` in NumPy for int16 and int8 with a scale S.
+- [X] Plot spectra of a silence clip at 48 kHz and at 8 kHz without the filter. Find where the extra peak comes from and calculate its true frequency.
+- [X] Repeat at 8 kHz with `antialias=True`, and explain why the filter must come before sampling.
+- [X] Measure SQNR for int16 and int8, on a word clip and on a silence clip. Try a smaller S for int8.
+- [X] Choose your sampling rate, format and scale, and justify them.
+- [X] Find the longest recording that fits with `store="sram"`, then use `store="psram"`. If PSRAM refuses, find out why first.
+- [X] **Code:** finish `cmdSave()` in the sketch so `SAVE` writes the recording to flash with LittleFS.
+- [X] Make all 144 clips fit in flash (check `fs_total` in `info()`; find the Tools settings that decide it).
+- [X] Unplug, replug, `dump("flash")` and check the CRC against what you sent. The flash dump matched the expected bytes after a full power cycle with CRC `a640f03c`.
+- [X] Seed a nonempty PSRAM recording, unplug and replug, then check whether the PSRAM copy survived. The 64-byte sentinel (CRC `ffbae609`) was verified before unplugging and was no longer addressable after reconnect; the board detected PSRAM again.
 
 > **Clues.** A tone at f, sampled at fs, shows up at its distance from the nearest whole multiple of fs. `np.fft.rfft` and `np.fft.rfftfreq` give a spectrum; plot it in dB. SQNR = 10·log10(signal power / error power). Your module is an **N16R8**: look up what the letters mean, and what "OPI" has to do with PSRAM. The Arduino default for this board assumes a 4 MB flash chip.
 
