@@ -60,12 +60,12 @@ pipeline, the loss accounting, the labelling, the dataset file and the compariso
 
 Stream with `feat=False, store="none"` so the board only receives.
 
-- [ ] Predict the bytes per second of 16 kHz audio as float32, int16 and int8, and what a 115,200 baud UART can carry.
-- [ ] Measure the speed with `speed=0` on the **COM** port at 115,200, 921,600 and 2,000,000 baud, and on the **USB** port.
-- [ ] Plot speed against baud for each port and explain the difference between the two ports.
-- [ ] Fill in the real-time table: for 16 kHz f32/i16/i8 and 8 kHz i16/i8, can each port carry it at `speed=1`?
-- [ ] Measure the effect of `samples_per_packet` = 8, 64, 320 and 1,024 (each frame carries 13 bytes of header and CRC).
-- [ ] Work out the bytes per second the board sends back as features.
+- [X] Predict the bytes per second of 16 kHz audio as float32, int16 and int8, and what a 115,200 baud UART can carry.
+- [X] Measure the speed with `speed=0` on the **COM** port at 115,200, 921,600 and 2,000,000 baud, and on the **USB** port.
+- [X] Plot speed against baud for each port and explain the difference between the two ports.
+- [X] Fill in the real-time table: for 16 kHz f32/i16/i8 and 8 kHz i16/i8, can each port carry it at `speed=1`?
+- [X] Measure the effect of `samples_per_packet` = 8, 64, 320 and 1,024 (each frame carries 13 bytes of header and CRC).
+- [X] Work out the bytes per second the board sends back as features.
 
 > **Clues.** A UART sends 10 bits per byte (start, 8 data, stop). One port goes through a USB-to-UART bridge chip; the other is USB built into the ESP32-S3. Look up "USB CDC" and ask what a baud rate means to it. pyserial's `write()` can return before the bytes have left your laptop. The first run of anything is often slower.
 

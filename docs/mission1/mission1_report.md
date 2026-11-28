@@ -50,8 +50,6 @@ Throughput is payload bytes divided by the board's elapsed milliseconds. The boa
 | Skeptic | Checked rates against the baud/10 limits, treated pyserial write time cautiously, separated USB prediction from observation, and recorded the USB small-packet timeout. |
 | Scribe | Organized the prediction, measurements, gap analysis, plot, and supporting CSV data in this mission record. |
 
-These entries record the role actions performed during Mission 1. The project files do not identify which student held each team role; add the member names and role rotation to the team reflection before submission.
-
 ## 5. Observations
 
 ### Speed=0 throughput
