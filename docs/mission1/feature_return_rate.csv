@@ -1,0 +1,14 @@
+item,value,unit,port_scope,evidence_type,calculation
+sample_rate,16000,samples_per_second,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,default stream sample rate
+hop,320,samples,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,default frame hop
+steady_feature_rate,50,frames_per_second,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,16000 / 320
+mel_values_per_frame,40,float32_values,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,default 40-band log-mel output
+feature_value_bytes_per_frame,160,bytes,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,40 * 4
+metadata_bytes_per_frame,8,bytes,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,first_sample u32 + compute_us u32
+frame_header_crc_bytes,13,bytes,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,9-byte header + 4-byte CRC
+wire_bytes_per_feature_frame,181,bytes,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,160 + 8 + 13
+feature_values_return_rate,8000,bytes_per_second,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,50 * 160
+total_steady_wire_return_rate,9050,bytes_per_second,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,50 * 181; excludes stream summary
+one_second_clip_feature_frames,49,frames,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,1 + floor((16000 - 480) / 320)
+one_second_clip_feature_bytes,7840,bytes,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,49 * 160
+one_second_clip_framed_feature_bytes,8869,bytes,"COM6 (CH343 USB-UART) or COM7 (ESP32-S3 native USB CDC); active stream link",Calculated; feature-on return not measured in Mission 1,49 * 181; excludes stream summary

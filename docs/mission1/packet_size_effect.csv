@@ -1,0 +1,5 @@
+link,port,interface,baud,samples_per_packet,format,sample_rate_hz,payload_bytes,data_packets,end_frames,wire_bytes,framing_bytes,framing_percent,board_ms,payload_bytes_per_s,wire_bytes_per_s,bad_crc,seq_gaps
+COM,COM6,CH343 USB-to-UART bridge,921600,8,i16,16000,32000,2000,1,58013,26013,44.84,624,51282,92970,0,0
+COM,COM6,CH343 USB-to-UART bridge,921600,64,i16,16000,32000,250,1,35263,3263,9.25,379,84433,93042,0,0
+COM,COM6,CH343 USB-to-UART bridge,921600,320,i16,16000,32000,50,1,32663,663,2.03,351,91168,93057,0,0
+COM,COM6,CH343 USB-to-UART bridge,921600,1024,i16,16000,32000,16,1,32221,221,0.69,346,92486,93124,0,0
