@@ -202,3 +202,12 @@ Little-endian. The CRC is `zlib.crc32` over type, seq, len and payload. A frame 
 Still stuck? Ask a teammate, then an LLM (and check what it says), then your instructor.
 
 *Predict honestly. Measure carefully. Explain everything.*
+
+---
+
+## Roles
+
+Builder - Rafi Sojan S
+Skeptic - Ram charan
+Measurer - John Niranjan
+Scribe - Shlok Choudhary
