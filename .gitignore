@@ -1,0 +1,33 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# Python tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated preview audio from team_audio.py
+team_*_preview.wav
+
+# Team roster
+TEAMS.csv
+
+# Arduino and PlatformIO build output
+.pio/
+build/
+arduino_build_*/
+*.elf
+*.hex
+*.map
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
