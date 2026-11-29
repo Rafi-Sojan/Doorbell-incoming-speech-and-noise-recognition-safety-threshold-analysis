@@ -86,6 +86,8 @@ MISSION4_CLASS_FEATURE_FIGURE_FILE = MISSION4_PLOTS_DIR / "class_feature_statist
 MISSION4_BAND_CORRELATION_FIGURE_FILE = MISSION4_PLOTS_DIR / "feature_band_correlation.png"
 MISSION4_SPEED_PERFORMANCE_FIGURE_FILE = MISSION4_PLOTS_DIR / "speed_rate_latency.png"
 MISSION4_SPEED_ERRORS_FIGURE_FILE = MISSION4_PLOTS_DIR / "speed_error_counters.png"
+MISSION5_DIR = ROOT / "docs" / "mission5"
+MISSION5_PLOTS_DIR = MISSION5_DIR / "plots"
 
 
 def read_speed_zero_trials() -> tuple[dict[int, list[float]], list[float]]:
@@ -1658,6 +1660,16 @@ def generate_mission4_plots() -> list[Path]:
         plot_mission4_speed_rate_and_latency(),
         plot_mission4_speed_error_counters(),
     ]
+
+
+def generate_mission5_plots() -> list[Path]:
+    """Regenerate Mission 5 comparisons from its saved CSV and JSON evidence."""
+    MISSION5_PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Reuse Mission 5's saved-data plotting pipeline; it does not reconnect to the board.
+    from test_compare_features import generate_all_plots_from_saved_data
+
+    return generate_all_plots_from_saved_data()
 
 
 def generate_all_mission_plots() -> list[Path]:
