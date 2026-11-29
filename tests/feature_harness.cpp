@@ -7,6 +7,7 @@
 #include "../doorbell_board_starter/features.h"
 
 int main(int argc, char **argv) {
+  // Exit codes distinguish invalid arguments, configuration failures, and incomplete input.
   // The host harness takes sample rate, frame size, FFT size, mel count, and MFCC count.
   if (argc != 6) return 2;
 

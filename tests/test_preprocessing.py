@@ -39,7 +39,10 @@ def preprocess_signal(samples: np.ndarray, win: int, hop: int) -> np.ndarray:
 
 
 class FramingTests(unittest.TestCase):
+    """Verify hop spacing, tail handling, empty inputs, and Hann coefficients."""
+
     def test_whole_frames_use_hop_spaced_starts(self) -> None:
+        """Check that complete windows begin at successive hop offsets."""
         # A hop of three should produce starts at 0, 3, and 6 for four-sample frames.
         samples = np.arange(11, dtype=np.float32)
 
@@ -51,6 +54,7 @@ class FramingTests(unittest.TestCase):
         )
 
     def test_incomplete_tail_is_discarded(self) -> None:
+        """Check that a final partial window is omitted."""
         # The final two samples cannot form a complete four-sample frame.
         frames = frame_signal(np.arange(6), win=4, hop=4)
 
@@ -58,10 +62,12 @@ class FramingTests(unittest.TestCase):
         np.testing.assert_array_equal(frames[0], np.arange(4))
 
     def test_short_signal_produces_no_frames(self) -> None:
+        """Check that input shorter than one window returns no frames."""
         # A signal shorter than one window returns a correctly shaped empty result.
         self.assertEqual(frame_signal(np.arange(3), win=4, hop=2).shape, (0, 4))
 
     def test_hann_window_matches_numpy_definition(self) -> None:
+        """Compare windowed unit frames directly with NumPy's symmetric Hann."""
         # Unit-valued frames make the output directly equal to the Hann coefficients.
         frames = np.ones((2, 8), dtype=np.float32)
 

@@ -144,7 +144,7 @@ def run_sqnr_analysis(team: int = 24) -> Path:
                 **result,
             })
 
-    output = ROOT / "docs" / "mission2" / "sqnr_results.csv"
+    output = ROOT / "docs" / "mission2" / "data" / "sqnr_results.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
         "team", "clip_id", "label", "sample_rate_hz", "antialias", "bits",
@@ -188,7 +188,7 @@ def run_format_selection_analysis(team: int = 24) -> Path:
                 **result,
             })
 
-    output = ROOT / "docs" / "mission2" / "format_selection_results.csv"
+    output = ROOT / "docs" / "mission2" / "data" / "format_selection_results.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
         "team", "clip_id", "label", "sample_rate_hz", "antialias", "format",
@@ -254,6 +254,7 @@ def measure_storage_capacity(port: str = "COM7", baud: int = 921600) -> Path:
         send_speed: float | None = None,
         packet_samples: int | None = None,
     ) -> bool:
+        """Try one allocation size, verify the stored bytes, and append its result row."""
         # A fresh serial connection resets the board between attempts. This is
         # necessary because the starter sketch leaks feature buffers on errors.
         board, attempt_info = connect_with_info()
@@ -391,7 +392,7 @@ def measure_storage_capacity(port: str = "COM7", baud: int = 921600) -> Path:
             packet_samples=320,
         )
 
-    output = ROOT / "docs" / "mission2" / "storage_results.csv"
+    output = ROOT / "docs" / "mission2" / "data" / "storage_results.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
             "port", "interface", "storage", "format", "sample_rate_hz",
@@ -436,8 +437,8 @@ def save_all_clips_to_flash(
         len(pack(get_clip(team, clip_id, fs=fs, antialias=True), bits=8, scale=scale))
         for clip_id, _label in clips
     )
-    clip_output = ROOT / "docs" / "mission2" / "flash_clip_results.csv"
-    summary_output = ROOT / "docs" / "mission2" / "flash_results.csv"
+    clip_output = ROOT / "docs" / "mission2" / "data" / "flash_clip_results.csv"
+    summary_output = ROOT / "docs" / "mission2" / "data" / "flash_results.csv"
     clip_output.parent.mkdir(parents=True, exist_ok=True)
     clip_fields = [
         "team", "clip_id", "label", "sample_rate_hz", "antialias", "format",
@@ -794,7 +795,7 @@ def check_psram_reset_behavior(port: str = "COM7", baud: int = 921600) -> Path:
             ),
             "interpretation": "The stream record is no longer addressable after the sketch restarts.",
         }
-        output = ROOT / "docs" / "mission2" / "psram_reset_results.csv"
+        output = ROOT / "docs" / "mission2" / "data" / "psram_reset_results.csv"
         output.parent.mkdir(parents=True, exist_ok=True)
         with output.open("w", newline="", encoding="utf-8") as csv_file:
             writer = csv.DictWriter(csv_file, fieldnames=list(row))
@@ -809,6 +810,7 @@ def check_psram_reset_behavior(port: str = "COM7", baud: int = 921600) -> Path:
 
 
 def plot_silence_spectra(team: int = 24) -> Path:
+    """Plot the generated regulator whine and its predicted 8 kHz alias."""
     # Use one deterministic silence clip so differences come from sampling/filtering.
     silence_id = next(
         clip_id for clip_id, label in clip_list(team)
@@ -887,8 +889,8 @@ def plot_silence_spectra(team: int = 24) -> Path:
     )
     fig.tight_layout(rect=(0, 0, 1, 0.97))
 
-    # Store the reproducible figure beside the Mission 2 report and data.
-    output = ROOT / "docs" / "mission2" / "silence_spectra.png"
+    # Store the reproducible figure in the Mission 2 plots folder.
+    output = ROOT / "docs" / "mission2" / "plots" / "silence_spectra.png"
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=180, facecolor="white")
     plt.close(fig)
@@ -901,7 +903,10 @@ def plot_silence_spectra(team: int = 24) -> Path:
     return output
 
 class QuantisationTests(unittest.TestCase):
+    """Check signed-range clipping for both supported sample widths."""
+
     def test_quantise_int8_clips_to_signed_range(self) -> None:
+        """Verify 8-bit quantisation saturates instead of wrapping."""
         # Values outside full scale should saturate rather than wrap around.
         samples = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
 
@@ -911,6 +916,7 @@ class QuantisationTests(unittest.TestCase):
         np.testing.assert_array_equal(actual, [-128, -127, 0, 127, 127])
 
     def test_quantise_int16_clips_to_signed_range(self) -> None:
+        """Verify 16-bit quantisation saturates at its asymmetric endpoints."""
         # Check the matching signed range for 16-bit output.
         samples = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
 
@@ -920,7 +926,10 @@ class QuantisationTests(unittest.TestCase):
 
 
 class PackingTests(unittest.TestCase):
+    """Check byte layout and round-trip reconstruction for packed samples."""
+
     def test_int8_pack_produces_expected_bytes(self) -> None:
+        """Verify the packed 8-bit payload preserves signed byte values."""
         # Explicit bytes make the int8 saturation and encoding easy to verify.
         samples = np.array([-2.0, -1.0, 0.0, 1.0])
 
@@ -929,6 +938,7 @@ class PackingTests(unittest.TestCase):
         self.assertEqual(payload, bytes([0x80, 0x81, 0x00, 0x7F]))
 
     def test_int16_pack_is_little_endian(self) -> None:
+        """Verify 16-bit samples are emitted low byte first."""
         # Negative int16 values reveal the expected low-byte-first representation.
         samples = np.array([-2.0, -1.0, 0.0, 1.0, 2.0])
 
@@ -946,6 +956,7 @@ class PackingTests(unittest.TestCase):
         )
 
     def test_unpack_reconstructs_quantised_samples(self) -> None:
+        """Verify decoding recovers the quantised values for both sample widths."""
         # Packing then unpacking should recover the quantised approximation, not the exact input.
         samples = np.array([-0.9, -0.25, 0.0, 0.25, 0.9])
 
@@ -960,7 +971,10 @@ class PackingTests(unittest.TestCase):
 
 
 class SQNRTests(unittest.TestCase):
+    """Check the expected quality ordering and clipping accounting in SQNR."""
+
     def test_int16_has_lower_error_than_int8_for_same_scale(self) -> None:
+        """Confirm the wider integer format has less quantisation error."""
         samples = np.array([-0.82, -0.31, -0.07, 0.0, 0.17, 0.44, 0.91])
 
         int8_result = measure_sqnr(samples, bits=8, scale=1.0)
@@ -969,6 +983,7 @@ class SQNRTests(unittest.TestCase):
         self.assertLess(int16_result["error_power"], int8_result["error_power"])
 
     def test_smaller_int8_scale_reports_clipped_samples(self) -> None:
+        """Confirm values beyond the selected scale are counted as clipped."""
         samples = np.array([-1.0, -0.25, 0.0, 0.25, 1.0])
 
         result = measure_sqnr(samples, bits=8, scale=0.5)

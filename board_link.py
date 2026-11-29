@@ -41,6 +41,7 @@ _FMT_BYTES = {"f32": 4, "i16": 2, "i8": 1}
 
 
 def _kv(text: str) -> dict:
+    """Parse whitespace-separated key=value fields from a board reply."""
     out = {}
     for tok in text.split():
         if "=" in tok:
@@ -59,29 +60,37 @@ def frame(ftype: bytes, seq: int, payload: bytes) -> bytes:
 
 
 class Board:
+    """Open a serial connection and provide the board's text and binary APIs."""
+
     def __init__(self, port: str, baud: int = 921600, timeout: float = 5.0):
+        """Connect to one serial port and clear stale input after startup."""
         self.ser = serial.Serial(port, baud, timeout=timeout)
         time.sleep(0.2)
         self.ser.reset_input_buffer()
 
     def close(self):
+        """Close the serial connection held by this Board instance."""
         self.ser.close()
 
     # ------------------------------------------------------------ text commands
     def _line(self) -> str:
+        """Read one text reply and report a timeout with a board setup hint."""
         raw = self.ser.readline()
         if not raw:
             raise TimeoutError("no reply from the board (right port? right baud? sketch flashed?)")
         return raw.decode(errors="replace").strip()
 
     def cmd(self, text: str) -> str:
+        """Send one newline-terminated command and return its text response."""
         self.ser.write((text + "\n").encode())
         return self._line()
 
     def ping(self) -> bool:
+        """Check whether the selected port responds to the PING command."""
         return self.cmd("PING") == "PONG"
 
     def info(self) -> dict:
+        """Return board memory, storage, and hardware information fields."""
         return _kv(self.cmd("INFO"))
 
     def set_baud(self, rate: int) -> None:
@@ -113,6 +122,7 @@ class Board:
         return _kv(rep)
 
     def dump(self, where: str) -> bytes:
+        """Read the announced number of raw bytes from SRAM, PSRAM, or flash."""
         rep = self.cmd(f"DUMP {where}")
         if not rep.startswith("DATA"):
             raise RuntimeError(rep)
@@ -131,9 +141,11 @@ class Board:
             self.ser.timeout = old
 
     def crc(self, where: str) -> dict:
+        """Return the board's byte count and CRC32 for the requested storage."""
         return _kv(self.cmd(f"CRC {where}"))
 
     def free(self):
+        """Release the board's active SRAM or PSRAM recording buffer."""
         self.cmd("FREE")
 
     # ------------------------------------------------------------ streaming
@@ -168,6 +180,7 @@ class Board:
         stop = threading.Event()
 
         def reader():
+            """Decode board frames concurrently while the host sends sample data."""
             buf = bytearray()
             while not stop.is_set():
                 chunk = self.ser.read(self.ser.in_waiting or 1)
@@ -175,6 +188,7 @@ class Board:
                     continue
                 buf += chunk
                 while True:
+                    # Discard noise before the sync marker but retain one byte for split markers.
                     i = buf.find(_DOWN)
                     if i < 0:
                         del buf[:-1]
@@ -191,6 +205,7 @@ class Board:
                     body = bytes(buf[i + 2:i + 9 + ln]); (crc,) = struct.unpack_from("<I", buf, i + 9 + ln)
                     del buf[:end]
                     if zlib.crc32(body) != crc:
+                        # Ignore a corrupt response and keep listening for later valid frames.
                         got["bad_crc"] += 1
                         continue
                     pl = body[7:]
@@ -241,6 +256,7 @@ class Board:
 
 
 def _main():
+    """Expose port listing and basic board commands through the CLI."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port")
     ap.add_argument("--baud", type=int, default=921600)

@@ -83,7 +83,10 @@ def features(
 
 
 class FeatureExtractionTests(unittest.TestCase):
+    """Verify feature dimensions, numerical validity, and invalid FFT rejection."""
+
     def test_default_frame_and_feature_dimensions(self) -> None:
+        """Check the default log-mel frame count and output width."""
         # Ten seconds at 16 kHz yields 49 complete frames with the default 30/20 ms framing.
         signal = np.zeros(16_000, dtype=np.float32)
 
@@ -93,6 +96,7 @@ class FeatureExtractionTests(unittest.TestCase):
         np.testing.assert_allclose(output, -100.0, atol=1e-10)
 
     def test_alternate_mfcc_dimensions(self) -> None:
+        """Check the output shape for the optional MFCC configuration."""
         # Deterministic noise exercises the optional DCT output shape without random test drift.
         signal = np.random.default_rng(4).normal(0, 0.1, 16_000)
 
@@ -103,6 +107,7 @@ class FeatureExtractionTests(unittest.TestCase):
         self.assertEqual(output.shape, (98, 13))
 
     def test_one_sided_tone_has_peak_in_expected_band(self) -> None:
+        """Check that a real tone produces finite one-sided-spectrum features."""
         # A real sinusoid checks finite one-sided-spectrum processing at a known frequency.
         samples = np.sin(2.0 * np.pi * 1_000 * np.arange(16_000) / 16_000)
 
@@ -112,6 +117,7 @@ class FeatureExtractionTests(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(output)))
 
     def test_invalid_fft_configuration_is_rejected(self) -> None:
+        """Require an error when the FFT size is not a valid power of two."""
         # The FFT implementation requires a power-of-two size no smaller than the frame.
         with self.assertRaises(ValueError):
             features(np.zeros(100), fs=16_000, win=80, hop=40, nfft=500, mels=20)

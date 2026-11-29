@@ -24,6 +24,7 @@ class FeaturePipeline {
   FeatCfg c;
   bool ok = false;
 
+  // Validate the settings, allocate working arrays, and cache reusable transforms.
   bool begin(const FeatCfg &cfg) {
     // Reinitialization is safe: discard prior buffers before accepting a new configuration.
     end();
@@ -74,9 +75,11 @@ class FeaturePipeline {
     return true;
   }
 
+  // Report the number of values emitted for the selected log-mel or MFCC mode.
   int outSize() const { return c.mfcc ? c.mfcc : c.mels; }
 
   // frame: c.win float samples (already dequantised). out: outSize() floats.
+  // Apply the shared feature recipe to one frame and write the selected output vector.
   void compute(const float *frame, float *out) {
     if (!ok || !frame || !out) return;
     // Apply the cached window and zero-pad the frame to the configured FFT length.
@@ -100,6 +103,7 @@ class FeaturePipeline {
     }
   }
 
+  // Free cached and working arrays; safe to call after partial initialization.
   void end() {
     // free() accepts null pointers, so this also cleans up a partial allocation failure.
     float **ps[] = {&window, &re, &im, &pw, &twiddleRe, &twiddleIm, &melw, &melv, &dct};
@@ -115,6 +119,7 @@ class FeaturePipeline {
         *twiddleRe = nullptr, *twiddleIm = nullptr, *melw = nullptr, *melv = nullptr,
         *dct = nullptr;
 
+  // Allocate one zero-unspecified float workspace of the requested element count.
   static float *alloc(size_t n) { return (float *)malloc(sizeof(float) * n); }
 
   // In-place radix-2 decimation-in-time FFT. Bit reversal puts inputs in the

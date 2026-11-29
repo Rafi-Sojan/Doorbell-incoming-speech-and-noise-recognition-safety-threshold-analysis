@@ -59,7 +59,7 @@ PSRAM sentinel was byte- and CRC-verified before a physical power cycle; after
 reconnect, PSRAM was detected again at 8 MiB but the record length and dump
 were zero. The PSRAM record did not survive power loss, as expected for
 volatile memory. The before-and-after evidence is in
-[psram_power_cycle_results.csv](mission2/psram_power_cycle_results.csv).
+[psram_power_cycle_results.csv](mission2/data/psram_power_cycle_results.csv).
 
 ### Feature processing and return bandwidth
 

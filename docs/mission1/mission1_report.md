@@ -63,9 +63,9 @@ The repeated comparison used a 32,000-byte payload and 1,024 samples per packet.
 | COM6 - CH343 USB-UART | 2,000,000 | 160.3 ms mean | 199,586 B/s mean | 198,758-200,000 B/s | 16 data packets and 16,000 samples per trial; no CRC errors or gaps |
 | COM7 - ESP32-S3 native USB CDC | N/A | 144 ms mean | 222,222 B/s mean | 222,222 B/s | 16 data packets and 16,000 samples per trial; no CRC errors or gaps |
 
-![Payload throughput against COM baud, with COM6 and COM7 explicitly identified.](throughput_vs_baud.png)
+![Payload throughput against COM baud, with COM6 and COM7 explicitly identified.](plots/throughput_vs_baud.png)
 
-![Host serial write duration compared with board-reported receive duration for COM6 and COM7.](host_write_vs_board_receive.png)
+![Host serial write duration compared with board-reported receive duration for COM6 and COM7.](plots/host_write_vs_board_receive.png)
 
 COM6 host-write and board-receive times are close. On COM7, the host write returned in about 64 ms while the board reported 144 ms to receive the payload. This confirms that host write duration alone understates the USB receive time in this run.
 
@@ -79,7 +79,7 @@ COM6 host-write and board-receive times are close. On COM7, the host write retur
 | 8 kHz int16 | 16,000 B/s | Late | Pass | Pass | Pass |
 | 8 kHz int8 | 8,000 B/s | Pass | Pass | Pass | Pass |
 
-![Real-time pass and late outcomes by audio format for COM6 and COM7.](realtime_capacity_by_port.png)
+![Real-time pass and late outcomes by audio format for COM6 and COM7.](plots/realtime_capacity_by_port.png)
 
 The five-second COM6 boundary check for 8 kHz int8 sent 40,000 samples in 5.028 s host time and 4,980 ms board time, with no reported errors. The five-second 16 kHz int8 check sent 80,000 samples in 7.196 s host time and 7,167 ms board time, with no reported errors, but was late. All two-second checks on COM6 at 921,600 and 2,000,000 baud and on COM7 passed with exact sample counts and no reported packet or UART errors.
 
@@ -94,7 +94,7 @@ The retained COM 2,000,000-baud notes preserve only aggregate timing ranges for 
 | 320 | 50 + 1 | 32,663 | 2.03% | 351 ms | 91,168 B/s | 93,057 B/s |
 | 1,024 | 16 + 1 | 32,221 | 0.69% | 346 ms | 92,486 B/s | 93,124 B/s |
 
-![Useful payload rate, total wire rate, and framing overhead as packet size changes on COM6.](packet_size_effect.png)
+![Useful payload rate, total wire rate, and framing overhead as packet size changes on COM6.](plots/packet_size_effect.png)
 
 ### Feature return bandwidth
 
@@ -107,13 +107,13 @@ At 16 kHz with hop=320, the steady feature rate is 16,000 / 320 = 50 frames/s. W
 
 Feature values alone use 50 x 160 = 8,000 B/s. Including metadata and framing, the steady-state return rate is 50 x 181 = 9,050 B/s. A one-second clip contains 49 complete windows for win=480 and hop=320, yielding 7,840 feature bytes and 8,869 framed feature bytes, plus a variable-length stream summary.
 
-![Calculated feature-return rate breakdown for a stream using COM6 or COM7.](feature_return_rate.png)
+![Calculated feature-return rate breakdown for a stream using COM6 or COM7.](plots/feature_return_rate.png)
 
 This rate is port-independent at the protocol level. COM6 and COM7 identify the possible active board-to-host links; the rate is calculated, not measured on either port with features enabled.
 
 ### Supporting data
 
-The individual trials and calculations are retained in [throughput_trials.csv](throughput_trials.csv), [packet_size_effect.csv](packet_size_effect.csv), [realtime_capacity.csv](realtime_capacity.csv), and [feature_return_rate.csv](feature_return_rate.csv). Port-bearing measurement files identify COM6/COM7 and the corresponding interface; the feature-rate file records both applicable ports and labels the values as calculated. [test_plot.py](../../tests/test_plot.py) regenerates all five Matplotlib figures in this folder from those CSV files.
+The individual trials and calculations are retained in [throughput_trials.csv](data/throughput_trials.csv), [packet_size_effect.csv](data/packet_size_effect.csv), [realtime_capacity.csv](data/realtime_capacity.csv), and [feature_return_rate.csv](data/feature_return_rate.csv). Port-bearing measurement files identify COM6/COM7 and the corresponding interface; the feature-rate file records both applicable ports and labels the values as calculated. [test_plot.py](../../tests/test_plot.py) regenerates all five Matplotlib figures in `plots/` from the CSV files in `data/`.
 
 ## 6. Analysis
 

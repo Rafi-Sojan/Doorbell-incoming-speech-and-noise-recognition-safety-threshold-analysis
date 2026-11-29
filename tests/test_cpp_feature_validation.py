@@ -17,12 +17,15 @@ from test_feature_extraction import features
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = Path(__file__).with_name("feature_harness.cpp")
-RESULTS_CSV = ROOT / "docs" / "mission3" / "feature_validation.csv"
+RESULTS_CSV = ROOT / "docs" / "mission3" / "data" / "feature_validation.csv"
 
 
 class CppFeatureValidationTests(unittest.TestCase):
+    """Compile the firmware feature header and compare it with the NumPy reference."""
+
     @classmethod
     def setUpClass(cls) -> None:
+        """Find a host C++ compiler and build the feature harness once per class."""
         # Honor an explicit compiler choice, then fall back to common desktop compilers.
         requested = os.environ.get("CXX", "")
         compiler = shutil.which(requested) if requested else None
@@ -48,10 +51,12 @@ class CppFeatureValidationTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls) -> None:
+        """Remove the temporary executable produced during class setup."""
         if hasattr(cls, "temp_dir"):
             cls.temp_dir.cleanup()
 
     def _compare(self, win: int, hop: int, mels: int, mfcc: int) -> None:
+        """Compare representative quantised frames and persist their error metrics."""
         # Seed by configuration so failures are repeatable but the two modes use distinct noise.
         rng = np.random.default_rng(12_345 + win + mfcc)
         time = np.arange(win, dtype=np.float64) / 16_000
@@ -103,7 +108,7 @@ class CppFeatureValidationTests(unittest.TestCase):
                 f"{signal_name}: maximum absolute error {maximum_error:.6f}",
             )
 
-        # Keep numeric validation evidence beside the Mission 3 report.
+        # Keep numeric validation evidence in the Mission 3 data folder.
         RESULTS_CSV.parent.mkdir(parents=True, exist_ok=True)
         existing_rows: list[dict[str, str]] = []
         if RESULTS_CSV.is_file():
@@ -120,10 +125,12 @@ class CppFeatureValidationTests(unittest.TestCase):
             writer.writerows(measurements)
 
     def test_default_log_mel_is_within_005_db(self) -> None:
+        """Validate the documented default log-mel configuration against NumPy."""
         # Validate the README/default 30 ms framing and 40-band log-mel output.
         self._compare(win=480, hop=320, mels=40, mfcc=0)
 
     def test_25ms_window_and_13_mfcc_are_within_005_db(self) -> None:
+        """Validate the optional shorter-window MFCC configuration against NumPy."""
         # Validate the shorter-window optional MFCC configuration independently.
         self._compare(win=400, hop=160, mels=40, mfcc=13)
 

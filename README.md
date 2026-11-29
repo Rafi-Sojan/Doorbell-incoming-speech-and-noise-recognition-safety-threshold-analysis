@@ -99,14 +99,16 @@ Stream with `feat=False, store="none"` so the board only receives.
 
 ### Mission 4: Nothing lost (loss accounting, labelled dataset, data card)
 
-- [ ] Predict how many packets, samples and feature frames there will be for all 144 clips.
-- [ ] Stream all 144 clips at `speed=1`. Check every count: `packets_sent`, `board["frames_ok"]`, `seq_gaps`, `bad_crc`, `samples`, `expected_features` vs received.
-- [ ] Run again with `skip=(10, 11, 200)`. Show that your accounting finds exactly those three packets, and explain what happens to `first_sample` after the gap.
-- [ ] **Code:** make sure a lost packet cannot shift the labels of everything after it.
-- [ ] On the COM port, raise `speed` until data goes missing. Find the fastest zero-loss setting on each port.
-- [ ] Label every feature frame using `first_sample` and `clip_list()`. Decide, and explain, what to do with frames that straddle two clips.
-- [ ] Save the dataset (`.npz` or `.csv`): features, label, clip id and `first_sample` for every frame.
-- [ ] Write the **data card** (half a page): source, stream settings, frames per class, what was lost and how you know, known problems, and what the data should not be used for.
+- [X] Predict how many packets, samples and feature frames there will be for all 144 clips.
+- [X] Stream all 144 clips at `speed=1`. Check every count: `packets_sent`, `board["frames_ok"]`, `seq_gaps`, `bad_crc`, `samples`, `expected_features` vs received.
+- [X] Run again with `skip=(10, 11, 200)`. Show that your accounting finds exactly those three packets, and explain what happens to `first_sample` after the gap.
+- [X] **Code:** make sure a lost packet cannot shift the labels of everything after it.
+- [X] On the COM port, raise `speed` until data goes missing. Find the fastest zero-loss setting on each port. COM7 lost data at `speed=8`; COM6 stayed loss-free through the tested `speed=32` and unpaced mode, where its UART saturated near 2.84x effective audio speed.
+- [X] Label every feature frame using `first_sample` and `clip_list()`. Decide, and explain, what to do with frames that straddle two clips.
+- [X] Save the dataset (`.npz` or `.csv`): features, label, clip id and `first_sample` for every frame.
+- [X] Write the **data card** (half a page): source, stream settings, frames per class, what was lost and how you know, known problems, and what the data should not be used for.
+
+Mission 4 measurements, evidence, and the data card are in [docs/mission4/mission4_report.md](docs/mission4/mission4_report.md).
 
 > **Clues.** A sequence number tells you a packet is missing; a CRC tells you a packet is damaged. They catch different failures. Think about what happens when the board's receive buffer fills faster than it reads.
 

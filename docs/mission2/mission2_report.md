@@ -67,7 +67,7 @@ version, and its 8 kHz version sampled with `antialias=True`.
 The format-selection analysis resampled all 144 clips to 8 kHz with
 `antialias=True`, then measured int8 `S=1.0`, int8 `S=0.75`, and int16 `S=1.0`.
 SQNR compares each original float sample with the value reconstructed from the
-packed bytes. The representative comparison in `sqnr_results.csv` separately
+packed bytes. The representative comparison in `data/sqnr_results.csv` separately
 uses the `on` clip 0 and `_silence` clip 120 at 16 kHz.
 
 ### Board and storage measurements
@@ -104,7 +104,7 @@ the whine was suppressed before decimation. The filter must run before
 sampling because frequencies above the new Nyquist limit otherwise fold into
 the sampled band.
 
-![Silence spectra at 48 kHz, unfiltered 8 kHz, and filtered 8 kHz.](silence_spectra.png)
+![Silence spectra at 48 kHz, unfiltered 8 kHz, and filtered 8 kHz.](plots/silence_spectra.png)
 
 ### Format selection across all clips
 
@@ -127,10 +127,10 @@ For the selected int8 `S=0.75` setting, median SQNR by class was:
 
 The lower silence SQNR reflects the very low signal power; it is not a clipping
 result. The full per-clip measurements are in
-[format_selection_results.csv](format_selection_results.csv).
+[format_selection_results.csv](data/format_selection_results.csv).
 
-![Per-clip SQNR distributions for the three filtered 8 kHz candidate formats.](format_selection_sqnr.png)
-![Representative 16 kHz word and silence quantisation comparison.](sqnr_comparison.png)
+![Per-clip SQNR distributions for the three filtered 8 kHz candidate formats.](plots/format_selection_sqnr.png)
+![Representative 16 kHz word and silence quantisation comparison.](plots/sqnr_comparison.png)
 
 ### Usable recording capacity
 
@@ -142,9 +142,9 @@ result. The full per-clip measurements are in
 Both verified full-capacity transfers reported zero store-full events, sequence
 gaps, or receive CRC errors. The int8 durations are byte-capacity equivalents;
 the capacity probes and full-payload checks used int16 sample framing. The
-complete probe history is in [storage_results.csv](storage_results.csv).
+complete probe history is in [storage_results.csv](data/storage_results.csv).
 
-![Verified SRAM and PSRAM allocations alongside LittleFS and dataset sizes.](storage_capacity.png)
+![Verified SRAM and PSRAM allocations alongside LittleFS and dataset sizes.](plots/storage_capacity.png)
 
 ### Flash save and persistence
 
@@ -174,21 +174,21 @@ then streamed into PSRAM and verified byte-for-byte with CRC32 `ffbae609`
 before unplugging both cables. After reconnection, the board detected 8 MiB of
 PSRAM but reported zero stored bytes and an empty PSRAM dump. The seeded record
 did not survive power loss. Firmware-reset and physical power-cycle evidence
-is in [psram_reset_results.csv](psram_reset_results.csv),
-[power_cycle_results.csv](power_cycle_results.csv), and
-[psram_power_cycle_results.csv](psram_power_cycle_results.csv).
+is in [psram_reset_results.csv](data/psram_reset_results.csv),
+[power_cycle_results.csv](data/power_cycle_results.csv), and
+[psram_power_cycle_results.csv](data/psram_power_cycle_results.csv).
 
-![LittleFS partition usage after saving the 144-clip dataset.](flash_utilization.png)
+![LittleFS partition usage after saving the 144-clip dataset.](plots/flash_utilization.png)
 
 ### Supporting data
 
 Per-clip format results, representative SQNR data, allocation probes, flash
 append checks, and reset/power-cycle results are retained in these files:
 
-- [sqnr_results.csv](sqnr_results.csv) and [format_selection_results.csv](format_selection_results.csv): per-clip quantisation measurements.
-- [storage_results.csv](storage_results.csv): SRAM/PSRAM capacity probes and full-transfer CRC results.
-- [flash_clip_results.csv](flash_clip_results.csv) and [flash_results.csv](flash_results.csv): per-clip append checks and whole-dataset CRC results.
-- [psram_reset_results.csv](psram_reset_results.csv), [power_cycle_results.csv](power_cycle_results.csv), and [psram_power_cycle_results.csv](psram_power_cycle_results.csv): reset and power-cycle evidence.
+- [sqnr_results.csv](data/sqnr_results.csv) and [format_selection_results.csv](data/format_selection_results.csv): per-clip quantisation measurements.
+- [storage_results.csv](data/storage_results.csv): SRAM/PSRAM capacity probes and full-transfer CRC results.
+- [flash_clip_results.csv](data/flash_clip_results.csv) and [flash_results.csv](data/flash_results.csv): per-clip append checks and whole-dataset CRC results.
+- [psram_reset_results.csv](data/psram_reset_results.csv), [power_cycle_results.csv](data/power_cycle_results.csv), and [psram_power_cycle_results.csv](data/psram_power_cycle_results.csv): reset and power-cycle evidence.
 
 [test_plot.py](../../tests/test_plot.py) regenerates the Mission 1 and Mission 2
 Matplotlib figures. The Mission 2 quantisation helpers and unit tests are in

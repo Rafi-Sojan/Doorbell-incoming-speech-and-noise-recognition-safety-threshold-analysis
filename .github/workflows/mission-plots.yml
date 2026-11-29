@@ -1,32 +1,41 @@
+# Rebuild plots and run offline validation whenever the analysis is updated.
 name: Validate mission analysis
 
+# Run for repository changes and on demand.
 on:
   push:
   pull_request:
   workflow_dispatch:
 
 permissions:
+  # The workflow reads source and data but does not publish repository content.
   contents: read
 
 jobs:
   validate-analysis:
     runs-on: ubuntu-latest
     env:
+      # Use a headless Matplotlib backend on hosted CI runners.
       MPLBACKEND: Agg
     steps:
+      # Validate the exact commit that triggered this workflow.
       - name: Check out repository
         uses: actions/checkout@v6
 
+      # Pin Python to a supported runtime for repeatable analysis.
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
+      # Install dependencies declared for local development and analysis.
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
 
+      # Run unit checks and the portable C++ feature validation.
       - name: Run offline unit and C++ validation tests
         run: python -m unittest discover -s tests -p "test_*.py"
 
+      # Regenerate figures from the mission data directories.
       - name: Regenerate and validate mission plots
         run: python tests/test_plot.py

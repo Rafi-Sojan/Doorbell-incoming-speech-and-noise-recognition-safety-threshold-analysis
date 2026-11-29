@@ -1,0 +1,2 @@
+port,port_interface,clip_id,label,speed_setting,sample_rate_hz,format,samples_per_packet,expected_packets,packets_sent,board_frames_ok,board_data_frames_received,missing_packets_from_expected_source,missing_packets_after_transmit,board_seq_gaps,board_bad_crc,return_bad_crc,expected_samples,board_samples,expected_features,received_features,lost_features,board_reason,board_elapsed_ms,host_send_seconds,loss_free,attempt
+COM7,ESP32-S3 native USB CDC,25,off,1.0,16000,i16,320,50,50,51,50,0,0,0,0,0,16000,16000,49,49,0,end,985,1.0021220999988145,True,2

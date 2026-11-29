@@ -21,7 +21,7 @@ from test_audio_analysis import pack, unpack
 from test_feature_extraction import features
 
 
-MISSION_DIR = ROOT / "docs" / "mission3"
+MISSION_DATA_DIR = ROOT / "docs" / "mission3" / "data"
 PORT_NAMES = {
     "COM6": "CH343 USB-to-UART bridge",
     "COM7": "ESP32-S3 native USB CDC",
@@ -242,6 +242,7 @@ def run_stream(
 
 
 def main() -> None:
+    """Parse measurement options and run the selected offline or board experiment."""
     # Command-line switches select a normal run, a coarse speed sweep, or boundary refinement.
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ports", nargs="+", default=["COM7", "COM6"])
@@ -278,7 +279,7 @@ def main() -> None:
                     )
                     rows.append(row)
                     write_rows(
-                        MISSION_DIR / "speed_sweep.csv", [row],
+                        MISSION_DATA_DIR / "speed_sweep.csv", [row],
                         unique_by=("port", "features_enabled", "speed_setting"),
                     )
                     print(row, flush=True)
@@ -298,7 +299,7 @@ def main() -> None:
                     )
                     rows.append(row)
                     write_rows(
-                        MISSION_DIR / "speed_sweep.csv", [row],
+                        MISSION_DATA_DIR / "speed_sweep.csv", [row],
                         unique_by=("port", "features_enabled", "speed_setting"),
                     )
                     print(row, flush=True)
@@ -311,7 +312,7 @@ def main() -> None:
                 win, hop, mels, mfcc,
             )
             rows.append(row)
-            write_rows(MISSION_DIR / "board_feature_stream.csv", [row])
+            write_rows(MISSION_DATA_DIR / "board_feature_stream.csv", [row])
             print(row, flush=True)
 
         if args.speed_sweep:
@@ -328,7 +329,7 @@ def main() -> None:
                     )
                     rows.append(row)
                     write_rows(
-                        MISSION_DIR / "speed_sweep.csv", [row],
+                        MISSION_DATA_DIR / "speed_sweep.csv", [row],
                         unique_by=("port", "features_enabled", "speed_setting"),
                     )
                     print(row, flush=True)

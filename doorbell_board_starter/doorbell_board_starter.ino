@@ -36,6 +36,7 @@ static const size_t MAX_PAYLOAD = 4096;
 
 // ---------------------------------------------------------------- CRC-32
 static uint32_t crcTable[256];
+// Build the reflected CRC-32 lookup table used by both directions of the protocol.
 static void crcInit() {
   for (uint32_t i = 0; i < 256; i++) {
     uint32_t c = i;
@@ -47,12 +48,14 @@ static inline uint32_t crcRaw(uint32_t c, const uint8_t *p, size_t n) {   // c i
   while (n--) c = crcTable[(c ^ *p++) & 0xFF] ^ (c >> 8);
   return c;
 }
+// Finalize a CRC-32 for one complete byte range.
 static uint32_t crc32(const uint8_t *p, size_t n) { return ~crcRaw(0xFFFFFFFFu, p, n); }
 
 // ---------------------------------------------------------------- storage
 static uint8_t *storeBuf = nullptr; static size_t storeCap = 0, storeLen = 0;
 static char storeWhere[8] = "none";
 static bool fsOk = false;
+// Release the active recording buffer and reset all location and length metadata.
 static void freeStore() { free(storeBuf); storeBuf = nullptr; storeCap = storeLen = 0; strcpy(storeWhere, "none"); }
 
 // ---------------------------------------------------------------- stream state
@@ -66,6 +69,7 @@ static void freeFeatureBuffers() {
   free(fout); fout = nullptr;
   fcount = 0;
 }
+// Counts valid and invalid transport frames, received samples, and feature timing.
 struct Stats {
   uint32_t framesOk, badCrc, badLen, seqGaps, dup, samples, storeFull, featSent;
   uint32_t maxUs, uartOverflow; uint64_t sumUs; uint32_t t0, tLast; int32_t lastSeq;
@@ -75,6 +79,7 @@ static char fmtName[4] = "i16";
 static bool featOn = true;
 static volatile uint32_t uartErrors = 0;
 
+// Serialize and send one board-to-host frame with a CRC over its body.
 static void sendFrame(Stream &s, char type, uint32_t seq, const uint8_t *payload, uint16_t len) {
   uint8_t hdr[9] = {0xB5, 0x5B, (uint8_t)type};
   memcpy(hdr + 3, &seq, 4); memcpy(hdr + 7, &len, 2);
@@ -82,6 +87,7 @@ static void sendFrame(Stream &s, char type, uint32_t seq, const uint8_t *payload
   s.write(hdr, 9); if (len) s.write(payload, len); s.write((uint8_t *)&c, 4);
 }
 
+// Convert each incoming sample to float, update the rolling window, and return features.
 static void pushSamples(Stream &s, const uint8_t *p, size_t nbytes) {
   // Decode whole samples from the packet; the STREAM command selected the sample width.
   size_t n = nbytes / fmtBytes;
@@ -113,6 +119,7 @@ static void pushSamples(Stream &s, const uint8_t *p, size_t nbytes) {
   st.samples += n;
 }
 
+// Send stream counters and free temporary feature buffers when a stream finishes.
 static void finishStream(Stream &s, const char *why) {
   char txt[400];
   uint32_t secs_ms = st.tLast - st.t0;
@@ -126,6 +133,7 @@ static void finishStream(Stream &s, const char *why) {
   freeFeatureBuffers();
 }
 
+// Copy one named value from a space-separated command line into a bounded buffer.
 static bool kv(const char *line, const char *key, char *out, size_t cap) {
   char pat[16]; snprintf(pat, sizeof(pat), " %s=", key);
   const char *p = strstr(line, pat); if (!p) return false;
@@ -225,10 +233,12 @@ static void runStream(Stream &s, const char *line) {
 }
 
 // ---------------------------------------------------------------- other commands
+// Write an arbitrary response in bounded chunks so large dumps do not stall the link.
 static void writeAll(Stream &s, const uint8_t *p, size_t n) {
   while (n) { size_t w = s.write(p, n > 1024 ? 1024 : n); if (!w) { delay(1); continue; } p += w; n -= w; }
 }
 
+// Report processor, heap, PSRAM, flash, and active-recording information.
 static void cmdInfo(Stream &s) {
   s.printf("INFO cpu_mhz=%u heap_free=%u heap_largest=%u psram_size=%u psram_free=%u psram_largest=%u "
            "flash_chip=%u fs_total=%u fs_used=%u stored=%u where=%s\n",
@@ -312,6 +322,7 @@ static void cmdSave(Stream &s) {
            (unsigned)actualCrc);
 }
 
+// Remove the persistent LittleFS recording, if one has been created.
 static void cmdClearFlash(Stream &s) {
   if (!fsOk) { s.printf("ERR FCLEAR filesystem unavailable\n"); return; }
   if (!LittleFS.exists(REC_PATH)) { s.printf("OK FCLEAR removed=0\n"); return; }
@@ -319,6 +330,7 @@ static void cmdClearFlash(Stream &s) {
   s.printf("OK FCLEAR removed=1\n");
 }
 
+// Return stored bytes or a CRC for the requested memory or flash destination.
 static void cmdDump(Stream &s, const char *where, bool crcOnly) {
   if (!strcmp(where, "sram") || !strcmp(where, "psram")) {
     size_t n = strcmp(where, storeWhere) ? 0 : storeLen;
@@ -338,6 +350,7 @@ static void cmdDump(Stream &s, const char *where, bool crcOnly) {
   s.printf("ERR where must be sram, psram or flash\n");
 }
 
+// Route a complete text command to its handler on the port that received it.
 static void handle(Stream &s, char *line) {
   char cmd[12] = {0}, a[16] = {0};
   if (sscanf(line, "%11s %15s", cmd, a) <= 0) return;
@@ -360,6 +373,7 @@ static void handle(Stream &s, char *line) {
   else s.printf("ERR unknown command: %s\n", line);
 }
 
+// Accumulate one newline-delimited command while retaining partial input between loop calls.
 static bool readLine(Stream &s, char *acc, size_t &n, char *out, size_t cap) {
   while (s.available()) {
     char c = (char)s.read();
@@ -370,6 +384,7 @@ static bool readLine(Stream &s, char *acc, size_t &n, char *out, size_t cap) {
   return false;
 }
 
+// Initialize protocol state, both serial ports, and the LittleFS recording volume.
 void setup() {
   crcInit();
   Serial.setRxBufferSize(32768);
@@ -382,6 +397,7 @@ void setup() {
   fsOk = LittleFS.begin(true);
 }
 
+// Poll each enabled serial port for a command without blocking the other port.
 void loop() {
   static char acc0[160], acc1[160], line[160]; static size_t n0 = 0, n1 = 0;
   if (readLine(Serial, acc0, n0, line, sizeof line)) handle(Serial, line);

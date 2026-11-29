@@ -54,11 +54,11 @@ symmetric Hann window. `tests/test_feature_extraction.py` implements the
 NumPy log-mel and optional orthonormal DCT-II pipeline. The tests cover framing,
 silence, tones, alternate output dimensions, and invalid FFT settings.
 
-`tests/test_feature_harness.py` compiles `tests/feature_harness.cpp` against the
+`tests/test_cpp_feature_validation.py` compiles `tests/feature_harness.cpp` against the
 same `features.h` used by the firmware. It compares C++ and NumPy on
 reconstructed int16 silence, impulse, 1 kHz tone, and deterministic broadband
 samples for both configurations. Its numeric results are written to
-[feature_validation.csv](feature_validation.csv).
+[feature_validation.csv](data/feature_validation.csv).
 
 ### Firmware and board streams
 
@@ -99,7 +99,7 @@ The shared Matplotlib runner generates one log-mel plot for each of the six
 classes. It uses filtered team 24 audio at 16 kHz, a 30 ms window, and a 20 ms
 hop.
 
-![Mission 3 log-mel features for one example from each class.](log_mel_by_class.png)
+![Mission 3 log-mel features for one example from each class.](plots/log_mel_by_class.png)
 
 ### Feature validation
 
@@ -114,10 +114,10 @@ of the NumPy results on reconstructed int16 samples.
 The largest host-harness difference occurred on the 1 kHz tone and remained
 below the limit. On the board, the largest observed same-sample error was
 0.0001011 for the default features and 0.0001075 for the MFCC setting. The
-test results are in [feature_validation.csv](feature_validation.csv), and the
-board comparisons are in [board_feature_stream.csv](board_feature_stream.csv).
+test results are in [feature_validation.csv](data/feature_validation.csv), and the
+board comparisons are in [board_feature_stream.csv](data/board_feature_stream.csv).
 
-![Host C++ and board feature errors compared with NumPy for both configurations.](numpy_validation_error.png)
+![Host C++ and board feature errors compared with NumPy for both configurations.](plots/numpy_validation_error.png)
 
 ### Ten-second board streams at speed=1
 
@@ -154,7 +154,7 @@ for either port. COM7 had about 5.9 ms lower mean lag on the default profile.
 These are two trials per condition, so the lag difference should be treated as
 an observation for this host and setup, not a universal interface property.
 
-![Compute time, mean lag, and framed return rate by port and feature setting.](port_setting_comparison.png)
+![Compute time, mean lag, and framed return rate by port and feature setting.](plots/port_setting_comparison.png)
 
 ### Before and after optimization
 
@@ -163,15 +163,15 @@ mean of 1,863,786 μs per returned frame, with only 7 of 99 expected features
 arriving; 92 frames were missing and mean lag was 7,439 ms. A separate
 10-second direct-DFT stream returned 16 of 499 expected frames, with mean lag
 15,762 ms. The before-run records are
-[baseline_compute_probe.csv](baseline_compute_probe.csv) and
-[baseline_feature_stream.csv](baseline_feature_stream.csv).
+[baseline_compute_probe.csv](data/baseline_compute_probe.csv) and
+[baseline_feature_stream.csv](data/baseline_feature_stream.csv).
 
 After optimization, the COM7 default mean was 1,622.7 μs per frame, with 499
 of 499 returned at speed=1 and 15.65 ms mean lag. This is about 1,149 times
 faster by the measured per-frame mean and removes the prior compute backlog.
 The optimized board compute time is now a small fraction of each hop interval.
 
-![Direct-DFT baseline versus optimized compute time and 10-second frame delivery.](optimization_before_after.png)
+![Direct-DFT baseline versus optimized compute time and 10-second frame delivery.](plots/optimization_before_after.png)
 
 ### Speed limits and bottlenecks
 
@@ -184,9 +184,9 @@ Two-second speed tests recorded the following boundaries:
 | COM6 - CH343 UART | Off | `speed=0` | None in tested settings | All 100/100 data packets arrived at `speed=0`; the board took 703 ms to receive two seconds of int16 audio. |
 | COM6 - CH343 UART | On | `speed=0` | None in tested settings | All 99/99 features arrived at `speed=0`; the board took 707 ms. Compute averaged 1,671 μs/frame. |
 
-![Received packet and feature percentages over the speed sweep for COM7 and COM6.](speed_delivery.png)
+![Received packet and feature percentages over the speed sweep for COM7 and COM6.](plots/speed_delivery.png)
 
-![Mean and maximum feature lag over speed, with the default 20 ms hop marked.](speed_latency.png)
+![Mean and maximum feature lag over speed, with the default 20 ms hop marked.](plots/speed_latency.png)
 
 On COM7 with features enabled, `speed=4` was the fastest tested setting whose
 maximum lag stayed below one 20 ms hop (12.9 ms). At `speed=5`, all features
@@ -226,17 +226,17 @@ Every Mission 3 CSV is used by at least one generated plot:
 
 | CSV evidence | Generated comparison |
 |---|---|
-| [baseline_compute_probe.csv](baseline_compute_probe.csv), [baseline_feature_stream.csv](baseline_feature_stream.csv) | [optimization_before_after.png](optimization_before_after.png) |
-| [board_feature_stream.csv](board_feature_stream.csv) | [optimization_before_after.png](optimization_before_after.png), [port_setting_comparison.png](port_setting_comparison.png), [numpy_validation_error.png](numpy_validation_error.png) |
-| [feature_validation.csv](feature_validation.csv) | [numpy_validation_error.png](numpy_validation_error.png) |
-| [speed_sweep.csv](speed_sweep.csv) | [speed_delivery.png](speed_delivery.png), [speed_latency.png](speed_latency.png) |
+| [baseline_compute_probe.csv](data/baseline_compute_probe.csv), [baseline_feature_stream.csv](data/baseline_feature_stream.csv) | [optimization_before_after.png](plots/optimization_before_after.png) |
+| [board_feature_stream.csv](data/board_feature_stream.csv) | [optimization_before_after.png](plots/optimization_before_after.png), [port_setting_comparison.png](plots/port_setting_comparison.png), [numpy_validation_error.png](plots/numpy_validation_error.png) |
+| [feature_validation.csv](data/feature_validation.csv) | [numpy_validation_error.png](plots/numpy_validation_error.png) |
+| [speed_sweep.csv](data/speed_sweep.csv) | [speed_delivery.png](plots/speed_delivery.png), [speed_latency.png](plots/speed_latency.png) |
 
 Supporting evidence is retained in:
 
-- [feature_validation.csv](feature_validation.csv): C++ host versus NumPy error by signal and configuration.
-- [board_feature_stream.csv](board_feature_stream.csv): repeated default and MFCC board runs, compute, lag, packet integrity, and same-sample error.
-- [speed_sweep.csv](speed_sweep.csv): feature-on/off speed probes with board counters and elapsed time.
-- [baseline_compute_probe.csv](baseline_compute_probe.csv) and [baseline_feature_stream.csv](baseline_feature_stream.csv): direct-DFT timing before optimization.
+- [feature_validation.csv](data/feature_validation.csv): C++ host versus NumPy error by signal and configuration.
+- [board_feature_stream.csv](data/board_feature_stream.csv): repeated default and MFCC board runs, compute, lag, packet integrity, and same-sample error.
+- [speed_sweep.csv](data/speed_sweep.csv): feature-on/off speed probes with board counters and elapsed time.
+- [baseline_compute_probe.csv](data/baseline_compute_probe.csv) and [baseline_feature_stream.csv](data/baseline_feature_stream.csv): direct-DFT timing before optimization.
 
 ## 6. Analysis
 
@@ -271,5 +271,5 @@ and therefore provides the direct optimization result.
 
 The README-required 512-point FFT estimate and its measurement scope are
 recorded in [the LLM log](../llm_log.md). The estimate refers to an isolated
-FFT kernel; the board's `compute_us` is the full feature calculation. need to proceed with mission 4
+FFT kernel; the board's `compute_us` is the full feature calculation.
 
