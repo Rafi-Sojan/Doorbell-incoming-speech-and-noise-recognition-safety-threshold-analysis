@@ -17,7 +17,6 @@ from test_feature_extraction import features
 
 ROOT = Path(__file__).resolve().parents[1]
 HARNESS = Path(__file__).with_name("feature_harness.cpp")
-FEATURES_HEADER = ROOT / "doorbell_board_starter" / "features.h"
 RESULTS_CSV = ROOT / "docs" / "mission3" / "feature_validation.csv"
 
 
@@ -33,13 +32,12 @@ class CppFeatureValidationTests(unittest.TestCase):
 
         cls.temp_dir = tempfile.TemporaryDirectory(prefix="mission3-feature-")
         cls.executable = Path(cls.temp_dir.name) / ("feature_harness.exe" if os.name == "nt" else "feature_harness")
-        # Compile the same header used by firmware into a small stdin/stdout host program.
+        # Compile the same header used by firmware; its relative include avoids shadowing
+        # the system <features.h> header that glibc loads through its math headers.
         command = [
             compiler,
             "-std=c++11",
             "-O2",
-            "-I",
-            str(FEATURES_HEADER.parent),
             str(HARNESS),
             "-o",
             str(cls.executable),

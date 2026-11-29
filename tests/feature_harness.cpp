@@ -3,7 +3,8 @@
 #include <cstdlib>
 #include <vector>
 
-#include "features.h"
+// Use a relative include so this folder does not shadow the system <features.h> header on Linux.
+#include "../doorbell_board_starter/features.h"
 
 int main(int argc, char **argv) {
   // The host harness takes sample rate, frame size, FFT size, mel count, and MFCC count.
