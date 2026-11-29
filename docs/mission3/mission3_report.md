@@ -2,6 +2,8 @@
 
 Module 2: The Doorbell's Ears
 
+**Plot analyses:** [Measurer report](measurer.md) · [Skeptic report](skeptic.md)
+
 ## 1. Aim
 
 Implement the README feature recipe in NumPy, optimize the ESP32-S3 feature
@@ -250,7 +252,7 @@ Supporting evidence is retained in:
 | Full compute before and after | The optimized implementation should fit inside each hop | 1,863,786 μs/frame before versus 1,622.7 μs/frame after; 499/499 returned at speed=1 | 99.913% reduction (about 1,149x). The direct DFT's 92/99 loss in the short probe and 483/499 loss in the 10-second run were eliminated. |
 | Default steady framed return | 9,050 B/s | 90,319 B over 10 s, or 9,031.9 B/s | 18.1 B/s below steady state because 499 complete frames fit in the finite 10-second signal rather than 500. |
 | MFCC steady framed return | 7,300 B/s | 72,854 B over 10 s, or 7,285.4 B/s | 14.6 B/s below steady state because 998 complete frames fit rather than 1,000. |
-| Highest complete tested USB setting | Increase speed until loss appears | COM7 off: 10 complete, 11 loses packets; on: 7 complete, 8 loses features | The boundary lies between the tested values. At speed=7 with features on, completion does not mean timely delivery: max lag was 187.1 ms. |
+| Highest complete tested USB setting | Increase speed until loss appears | COM7 off: 10 complete, 11 loses packets; on: 7 complete, 8 loses features | The boundary lies between the tested values. At speed=7 with features on, completion does not mean timely delivery: max lag was 187.3 ms. |
 | UART burst ceiling | 92,160 B/s ideal payload ceiling at 921,600 baud | COM6 received 64,000 B in 703 ms, about 91,000 B/s, with no loss | About 1.2% below the ideal ceiling; protocol framing and board/host timing account for the difference. |
 
 The LLM estimate is not described as a failed prediction because it is for the

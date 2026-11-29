@@ -12,9 +12,6 @@ ENV/
 .mypy_cache/
 .ruff_cache/
 
-# Generated preview audio from team_audio.py
-team_*_preview.wav
-
 # Team roster
 TEAMS.csv
 

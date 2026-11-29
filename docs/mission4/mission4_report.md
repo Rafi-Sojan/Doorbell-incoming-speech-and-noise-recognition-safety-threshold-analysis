@@ -2,6 +2,8 @@
 
 Module 2: The Doorbell's Ears
 
+**Plot analyses:** [Measurer report](measurer.md) · [Skeptic report](skeptic.md)
+
 ## 1. Aim
 
 Audit packet, sample, and feature-frame delivery for all 144 team clips; demonstrate

@@ -108,18 +108,15 @@ Stream with `feat=False, store="none"` so the board only receives.
 - [X] Save the dataset (`.npz` or `.csv`): features, label, clip id and `first_sample` for every frame.
 - [X] Write the **data card** (half a page): source, stream settings, frames per class, what was lost and how you know, known problems, and what the data should not be used for.
 
-Mission 4 measurements, evidence, and the data card are in [docs/mission4/mission4_report.md](docs/mission4/mission4_report.md).
-
 > **Clues.** A sequence number tells you a packet is missing; a CRC tells you a packet is damaged. They catch different failures. Think about what happens when the board's receive buffer fills faster than it reads.
 
 ### Mission 5: Laptop vs board (domain shift)
 
-- [ ] Compute laptop features from the **original** float32 clips (16 kHz, filter on) and compare them frame by frame with the board's. Report the mean and worst difference in dB, per band and per class.
-- [ ] Separate the causes: compare the board with NumPy run on the **same quantised** samples.
-- [ ] Repeat for at least two more settings: int8 with S = 1, int8 with a smaller S, and 8 kHz without the filter (compare that one against 8 kHz laptop features from the filtered clips). Show each as a heat map of the difference.
-- [ ] Train a nearest-centroid classifier on laptop features (per-clip mean and standard deviation of each band) using two thirds of the clips. Test it on the other third with laptop features, then with board features, for each setting.
-- [ ] Choose the setting you would ship, and defend it with your numbers.
-
+- [X] Compute laptop features from the **original** float32 clips (16 kHz, filter on) and compare them frame by frame with the board's. Report the mean and worst difference in dB, per band and per class.
+- [X] Separate the causes: compare the board with NumPy run on the **same quantised** samples.
+- [X] Repeat for int8 with S = 1, int8 with a smaller S, and 8 kHz without the filter (compare that one against 8 kHz laptop features from the filtered clips). Show each as a heat map of the difference.
+- [X] Train a nearest-centroid classifier on laptop features (per-clip mean and standard deviation of each band) using two thirds of the clips. Test it on the other third with laptop features, then with board features, for each setting.
+- [X] Choose the setting you would ship, and defend it with your numbers.
 
 > **Clues.** Nearest centroid: average the training vectors of each class, then label each test vector by the closest average. Standardise each dimension with the training set's mean and spread first. Quantisation noise sets a floor under the quietest bands; clipping moves the loudest.
 

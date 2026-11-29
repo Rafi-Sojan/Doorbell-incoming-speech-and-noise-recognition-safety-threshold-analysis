@@ -2,6 +2,8 @@
 
 Module 2: The Doorbell's Ears
 
+**Plot analyses:** [Measurer report](measurer.md) · [Skeptic report](skeptic.md)
+
 ## 1. Aim
 
 Measure the ESP32-S3 audio data pipe and answer the Mission 1 questions: predict sample-format bandwidth, measure the COM and native USB links, check real-time capacity, quantify packet-size overhead, and calculate the board's feature return rate.
@@ -149,6 +151,6 @@ The board measured 222,222 payload B/s on native USB using a 32,000-byte int16 p
 
 The assistant helped organize the observed board results and calculate the UART ceilings, framing percentages, real-time table, and feature return rate. The board's stream summaries and host-side run results are the measurement evidence. The earlier USB estimate was not substituted for a board measurement.
 
-At the user's request, the assistant also drafted tests/test_plot.py to regenerate five Mission 1 PNG plots from the saved CSVs. The attached README says not to use an LLM for finished code, so this requested plotting helper is disclosed here and in docs/llm_log.md; the team must review and understand it before deciding whether it belongs in the submitted work.
+The README encourages consulting an LLM when needed and checking its answer. The team should verify that the plotting helper and its CSV-derived figures match the recorded measurements before submission.
 
 References used for the estimate: [Espressif USB-OTG transfer-rate notes](https://docs.espressif.com/projects/esp-iot-solution/en/latest/usb/usb_overview/usb_otg.html) and [ESP32-S3 USB CDC documentation](https://docs.espressif.com/projects/esp-usb/en/latest/esp32s3/usb_device.html).

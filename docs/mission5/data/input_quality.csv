@@ -1,0 +1,5 @@
+setting,format,scale,sample_rate_hz,antialias_on_board_input,input_samples,clipped_samples,clipped_percent,input_sqnr_db,raw_payload_bytes_per_second
+int16_s1_16k_filtered,i16,1.0,16000,True,2304000,0,0.0,76.88474274319637,32000
+int8_s1_16k_filtered,i8,1.0,16000,True,2304000,0,0.0,28.660634996431064,16000
+int8_s0.5_16k_filtered,i8,0.5,16000,True,2304000,2203,0.09561631944444444,28.195194409584467,16000
+int16_s1_8k_unfiltered,i16,1.0,8000,False,1152000,0,0.0,77.53912013417002,16000

@@ -1,0 +1,776 @@
+{
+  "generated_utc": "2026-11-29T14:30:23.472572+00:00",
+  "team": 24,
+  "classes": [
+    "on",
+    "off",
+    "stop",
+    "go",
+    "_unknown",
+    "_silence"
+  ],
+  "feature_count": 40,
+  "classifier": "nearest centroid with squared Euclidean distance",
+  "clip_vector": "per-clip mean followed by population standard deviation for every mel band",
+  "standardization": "training-set mean and population standard deviation; zero spread replaced with 1",
+  "training_seed": 20261129,
+  "training_clips_per_class": 16,
+  "test_clips_per_class": 8,
+  "training_clip_ids": [
+    0,
+    1,
+    2,
+    5,
+    6,
+    8,
+    10,
+    11,
+    15,
+    16,
+    17,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    26,
+    30,
+    31,
+    33,
+    35,
+    36,
+    38,
+    39,
+    40,
+    41,
+    43,
+    44,
+    45,
+    46,
+    47,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    60,
+    61,
+    62,
+    65,
+    70,
+    71,
+    72,
+    73,
+    76,
+    77,
+    79,
+    81,
+    82,
+    83,
+    84,
+    85,
+    87,
+    88,
+    89,
+    91,
+    92,
+    95,
+    96,
+    97,
+    98,
+    99,
+    101,
+    102,
+    103,
+    104,
+    105,
+    108,
+    110,
+    111,
+    112,
+    114,
+    115,
+    116,
+    120,
+    122,
+    123,
+    125,
+    127,
+    128,
+    130,
+    132,
+    133,
+    134,
+    137,
+    138,
+    139,
+    140,
+    141,
+    143
+  ],
+  "test_clip_ids": [
+    3,
+    4,
+    7,
+    9,
+    12,
+    13,
+    14,
+    18,
+    25,
+    27,
+    28,
+    29,
+    32,
+    34,
+    37,
+    42,
+    48,
+    59,
+    63,
+    64,
+    66,
+    67,
+    68,
+    69,
+    74,
+    75,
+    78,
+    80,
+    86,
+    90,
+    93,
+    94,
+    100,
+    106,
+    107,
+    109,
+    113,
+    117,
+    118,
+    119,
+    121,
+    124,
+    126,
+    129,
+    131,
+    135,
+    136,
+    142
+  ],
+  "laptop_training_accuracy": 0.8645833333333334,
+  "settings": {
+    "int16_s1_16k_filtered": {
+      "port": "COM7",
+      "input": {
+        "format": "i16",
+        "scale": 1.0,
+        "sample_rate_hz": 16000,
+        "board_antialias": true,
+        "payload_bytes_per_second": 32000
+      },
+      "feature_difference": {
+        "domain_mean_abs_db": 0.005956438006582812,
+        "domain_worst_abs_db": 0.1564402541997083,
+        "implementation_mean_abs_db": 2.5171983438042966e-06,
+        "implementation_worst_abs_db": 0.00023512670980352368,
+        "input_effect_mean_abs_db": 0.0059564386860028835,
+        "input_effect_worst_abs_db": 0.15643750991559102
+      },
+      "laptop_test": {
+        "accuracy": 0.75,
+        "per_class_accuracy": {
+          "on": 0.875,
+          "off": 0.625,
+          "stop": 0.875,
+          "go": 0.625,
+          "_unknown": 0.5,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 7,
+            "off": 1,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "off": {
+            "on": 2,
+            "off": 5,
+            "stop": 1,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "stop": {
+            "on": 0,
+            "off": 1,
+            "stop": 7,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "go": {
+            "on": 2,
+            "off": 0,
+            "stop": 0,
+            "go": 5,
+            "_unknown": 1,
+            "_silence": 0
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 4,
+            "_unknown": 4,
+            "_silence": 0
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      },
+      "board_test": {
+        "accuracy": 0.75,
+        "per_class_accuracy": {
+          "on": 0.875,
+          "off": 0.625,
+          "stop": 0.875,
+          "go": 0.625,
+          "_unknown": 0.5,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 7,
+            "off": 1,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "off": {
+            "on": 2,
+            "off": 5,
+            "stop": 1,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "stop": {
+            "on": 0,
+            "off": 1,
+            "stop": 7,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "go": {
+            "on": 2,
+            "off": 0,
+            "stop": 0,
+            "go": 5,
+            "_unknown": 1,
+            "_silence": 0
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 4,
+            "_unknown": 4,
+            "_silence": 0
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      }
+    },
+    "int8_s1_16k_filtered": {
+      "port": "COM6",
+      "input": {
+        "format": "i8",
+        "scale": 1.0,
+        "sample_rate_hz": 16000,
+        "board_antialias": true,
+        "payload_bytes_per_second": 16000
+      },
+      "feature_difference": {
+        "domain_mean_abs_db": 1.754030963057729,
+        "domain_worst_abs_db": 18.71935991059739,
+        "implementation_mean_abs_db": 2.2258251018579426e-06,
+        "implementation_worst_abs_db": 0.00016074062046556037,
+        "input_effect_mean_abs_db": 1.7540310504179468,
+        "input_effect_worst_abs_db": 18.719361595237388
+      },
+      "laptop_test": {
+        "accuracy": 0.75,
+        "per_class_accuracy": {
+          "on": 0.875,
+          "off": 0.625,
+          "stop": 0.875,
+          "go": 0.625,
+          "_unknown": 0.5,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 7,
+            "off": 1,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "off": {
+            "on": 2,
+            "off": 5,
+            "stop": 1,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "stop": {
+            "on": 0,
+            "off": 1,
+            "stop": 7,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "go": {
+            "on": 2,
+            "off": 0,
+            "stop": 0,
+            "go": 5,
+            "_unknown": 1,
+            "_silence": 0
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 4,
+            "_unknown": 4,
+            "_silence": 0
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      },
+      "board_test": {
+        "accuracy": 0.6875,
+        "per_class_accuracy": {
+          "on": 0.375,
+          "off": 0.625,
+          "stop": 1.0,
+          "go": 0.25,
+          "_unknown": 0.875,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 3,
+            "off": 3,
+            "stop": 2,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "off": {
+            "on": 1,
+            "off": 5,
+            "stop": 2,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "stop": {
+            "on": 0,
+            "off": 0,
+            "stop": 8,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "go": {
+            "on": 1,
+            "off": 0,
+            "stop": 1,
+            "go": 2,
+            "_unknown": 4,
+            "_silence": 0
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 1,
+            "_unknown": 7,
+            "_silence": 0
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      }
+    },
+    "int8_s0.5_16k_filtered": {
+      "port": "COM6",
+      "input": {
+        "format": "i8",
+        "scale": 0.5,
+        "sample_rate_hz": 16000,
+        "board_antialias": true,
+        "payload_bytes_per_second": 16000
+      },
+      "feature_difference": {
+        "domain_mean_abs_db": 0.8793159446774811,
+        "domain_worst_abs_db": 24.73546284784524,
+        "implementation_mean_abs_db": 2.3467797595787836e-06,
+        "implementation_worst_abs_db": 0.00015454250609536757,
+        "input_effect_mean_abs_db": 0.8793160186182946,
+        "input_effect_worst_abs_db": 24.735464647763255
+      },
+      "laptop_test": {
+        "accuracy": 0.75,
+        "per_class_accuracy": {
+          "on": 0.875,
+          "off": 0.625,
+          "stop": 0.875,
+          "go": 0.625,
+          "_unknown": 0.5,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 7,
+            "off": 1,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "off": {
+            "on": 2,
+            "off": 5,
+            "stop": 1,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "stop": {
+            "on": 0,
+            "off": 1,
+            "stop": 7,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "go": {
+            "on": 2,
+            "off": 0,
+            "stop": 0,
+            "go": 5,
+            "_unknown": 1,
+            "_silence": 0
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 4,
+            "_unknown": 4,
+            "_silence": 0
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      },
+      "board_test": {
+        "accuracy": 0.7083333333333334,
+        "per_class_accuracy": {
+          "on": 0.5,
+          "off": 0.625,
+          "stop": 0.75,
+          "go": 0.625,
+          "_unknown": 0.75,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 4,
+            "off": 3,
+            "stop": 1,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "off": {
+            "on": 2,
+            "off": 5,
+            "stop": 1,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 0
+          },
+          "stop": {
+            "on": 0,
+            "off": 1,
+            "stop": 6,
+            "go": 0,
+            "_unknown": 1,
+            "_silence": 0
+          },
+          "go": {
+            "on": 2,
+            "off": 0,
+            "stop": 0,
+            "go": 5,
+            "_unknown": 1,
+            "_silence": 0
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 2,
+            "_unknown": 6,
+            "_silence": 0
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      }
+    },
+    "int16_s1_8k_unfiltered": {
+      "port": "COM6",
+      "input": {
+        "format": "i16",
+        "scale": 1.0,
+        "sample_rate_hz": 8000,
+        "board_antialias": false,
+        "payload_bytes_per_second": 16000
+      },
+      "feature_difference": {
+        "domain_mean_abs_db": 8.019621284060351,
+        "domain_worst_abs_db": 53.5612563347205,
+        "implementation_mean_abs_db": 2.48833867719584e-06,
+        "implementation_worst_abs_db": 0.00013571355887620484,
+        "input_effect_mean_abs_db": 8.019621460024766,
+        "input_effect_worst_abs_db": 53.561256750676485
+      },
+      "laptop_test": {
+        "accuracy": 0.16666666666666666,
+        "per_class_accuracy": {
+          "on": 0.0,
+          "off": 0.0,
+          "stop": 0.0,
+          "go": 0.0,
+          "_unknown": 0.0,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          },
+          "off": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          },
+          "stop": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          },
+          "go": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          },
+          "_unknown": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      },
+      "board_test": {
+        "accuracy": 0.1875,
+        "per_class_accuracy": {
+          "on": 0.125,
+          "off": 0.0,
+          "stop": 0.0,
+          "go": 0.0,
+          "_unknown": 0.0,
+          "_silence": 1.0
+        },
+        "confusion_matrix": {
+          "on": {
+            "on": 1,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 7
+          },
+          "off": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          },
+          "stop": {
+            "on": 1,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 7
+          },
+          "go": {
+            "on": 1,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 7
+          },
+          "_unknown": {
+            "on": 4,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 4
+          },
+          "_silence": {
+            "on": 0,
+            "off": 0,
+            "stop": 0,
+            "go": 0,
+            "_unknown": 0,
+            "_silence": 8
+          }
+        },
+        "test_clip_count": 48
+      }
+    }
+  },
+  "recommendation": {
+    "setting": "int16_s1_16k_filtered",
+    "selection_rule": "highest held-out board accuracy; tie-break by lower board-vs-laptop mean absolute difference, then lower raw payload rate"
+  },
+  "outputs": {
+    "metrics_json": "artifacts\\metrics.json",
+    "model_checkpoint": "artifacts\\model.pt",
+    "accuracy_plot": "docs\\mission5\\plots\\classifier_accuracy.png",
+    "difference_components_plot": "docs\\mission5\\plots\\difference_components.png",
+    "difference_summary_csv": "docs/mission5/data/feature_difference_summary.csv",
+    "input_quality_csv": "docs/mission5/data/input_quality.csv",
+    "classifier_predictions_csv": "docs/mission5/data/classifier_predictions.csv",
+    "plots": [
+      "docs\\mission5\\plots\\feature_difference_int16_s1_16k_filtered.png",
+      "docs\\mission5\\plots\\feature_difference_int8_s1_16k_filtered.png",
+      "docs\\mission5\\plots\\feature_difference_int8_s0p5_16k_filtered.png",
+      "docs\\mission5\\plots\\feature_difference_int16_s1_8k_unfiltered.png",
+      "docs\\mission5\\plots\\classifier_accuracy.png",
+      "docs\\mission5\\plots\\difference_components.png",
+      "docs\\mission5\\plots\\board_feature_profiles.png",
+      "docs\\mission5\\plots\\per_clip_feature_distribution.png",
+      "docs\\mission5\\plots\\feature_trajectory_by_class.png",
+      "docs\\mission5\\plots\\within_clip_feature_variability.png",
+      "docs\\mission5\\plots\\feature_band_correlations.png",
+      "docs\\mission5\\plots\\classifier_feature_correlations.png",
+      "docs\\mission5\\plots\\signed_difference_board_vs_same_quantized_numpy.png",
+      "docs\\mission5\\plots\\signed_difference_same_quantized_numpy_vs_laptop.png",
+      "docs\\mission5\\plots\\feature_error_by_band.png",
+      "docs\\mission5\\plots\\feature_error_by_class.png",
+      "docs\\mission5\\plots\\classifier_confusion_matrices.png",
+      "docs\\mission5\\plots\\classifier_per_class_accuracy.png",
+      "docs\\mission5\\plots\\laptop_board_prediction_agreement.png",
+      "docs\\mission5\\plots\\paired_classification_outcomes.png",
+      "docs\\mission5\\plots\\capture_integrity.png",
+      "docs\\mission5\\plots\\input_quality_tradeoffs.png",
+      "docs\\mission5\\plots\\board_accuracy_vs_payload.png"
+    ]
+  }
+}
