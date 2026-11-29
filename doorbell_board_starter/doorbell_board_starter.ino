@@ -23,7 +23,7 @@
 //                     'S' = stream summary as text "key=value ..."; the port is back in TEXT mode after it
 //   crc32 (same as Python's zlib.crc32) covers type, seq, len and payload.
 //
-// The feature maths lives in features.h. It is correct, and slow. See Mission 3.
+// The Mission 3 feature math lives in features.h and uses a cached-twiddle radix-2 FFT.
 
 #include <Arduino.h>
 #include <LittleFS.h>
@@ -83,13 +83,16 @@ static void sendFrame(Stream &s, char type, uint32_t seq, const uint8_t *payload
 }
 
 static void pushSamples(Stream &s, const uint8_t *p, size_t nbytes) {
+  // Decode whole samples from the packet; the STREAM command selected the sample width.
   size_t n = nbytes / fmtBytes;
   for (size_t i = 0; i < n; i++) {
     float x;
+    // Convert each supported wire representation to the normalized float used by features.h.
     if (fmtBytes == 4) memcpy(&x, p + 4 * i, 4);
     else if (fmtBytes == 2) { int16_t q; memcpy(&q, p + 2 * i, 2); x = q * qmaxInv * scale; }
     else x = (int8_t)p[i] * qmaxInv * scale;
     if (!featOn) continue;
+    // Accumulate samples until a complete analysis window is ready for feature extraction.
     fbuf[fcount++] = x;
     if (fcount == feat.c.win) {
       uint32_t t = micros();
@@ -100,7 +103,9 @@ static void pushSamples(Stream &s, const uint8_t *p, size_t nbytes) {
       uint32_t frameNo = st.featSent++;
       static uint8_t pay[8 + 4 * 128];                     // first_sample, compute_us, features
       memcpy(pay, &first, 4); memcpy(pay + 4, &us, 4); memcpy(pay + 8, fout, 4 * feat.outSize());
+      // Return the frame's starting sample, compute duration, and float feature values.
       sendFrame(s, 'F', frameNo, pay, 8 + 4 * feat.outSize());
+      // Retain the samples after one hop so the next analysis window overlaps correctly.
       memmove(fbuf, fbuf + feat.c.hop, sizeof(float) * (feat.c.win - feat.c.hop));
       fcount -= feat.c.hop;
     }
@@ -131,6 +136,7 @@ static bool kv(const char *line, const char *key, char *out, size_t cap) {
 
 // Runs the whole binary session on one port. Returns when the stream ends.
 static void runStream(Stream &s, const char *line) {
+  // Start with documented defaults, then override only settings present in the STREAM line.
   char v[24]; FeatCfg c;
   if (kv(line, "fs", v, sizeof v)) c.fs = atoi(v);
   if (kv(line, "win", v, sizeof v)) c.win = atoi(v);
@@ -141,10 +147,12 @@ static void runStream(Stream &s, const char *line) {
   strcpy(fmtName, "i16"); if (kv(line, "fmt", v, sizeof v)) { strncpy(fmtName, v, 3); fmtName[3] = 0; }
   scale = 1.0f; if (kv(line, "scale", v, sizeof v)) scale = atof(v);
   featOn = true; if (kv(line, "feat", v, sizeof v)) featOn = atoi(v) != 0;
+  // Set the byte width and integer normalization for the selected incoming sample format.
   if (!strcmp(fmtName, "f32")) { fmtBytes = 4; qmaxInv = 1; }
   else if (!strcmp(fmtName, "i16")) { fmtBytes = 2; qmaxInv = 1.0f / 32767.0f; }
   else if (!strcmp(fmtName, "i8")) { fmtBytes = 1; qmaxInv = 1.0f / 127.0f; }
   else { s.printf("ERR fmt must be f32, i16 or i8\n"); return; }
+  // Initialize the cached FFT/filterbank tables and allocate one frame plus one output vector.
   if (!feat.begin(c)) { s.printf("ERR feature settings (nfft power of 2, win<=nfft, mels<=128, mfcc<=mels)\n"); return; }
   fbuf = (float *)malloc(sizeof(float) * c.win); fout = (float *)malloc(sizeof(float) * feat.outSize());
   if (!fbuf || !fout) {
@@ -152,6 +160,7 @@ static void runStream(Stream &s, const char *line) {
   }
   fcount = 0;
 
+  // Optional recording storage is allocated separately from feature-processing buffers.
   char where[8] = "none"; size_t want = 0;
   kv(line, "store", where, sizeof where);
   if (kv(line, "max", v, sizeof v)) want = strtoul(v, nullptr, 10);

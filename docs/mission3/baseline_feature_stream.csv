@@ -1,0 +1,2 @@
+port,interface,cpu_mhz,fs_hz,format,seconds,samples,feature_on,speed,samples_per_packet,frames_received,expected_features,lost_features,bad_crc_back,board_frames_ok,seq_gaps,bad_crc,avg_compute_us,max_compute_us,mean_lag_ms,max_lag_ms,send_seconds
+COM7,ESP32-S3 native USB CDC,240,16000,int16,10,160000,True,1.0,320,16,499,483,0,,,,,,15761.857750000032,29556.220400000027,10.002214800000047

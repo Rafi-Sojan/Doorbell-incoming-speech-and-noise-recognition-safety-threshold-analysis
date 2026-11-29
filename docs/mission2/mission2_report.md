@@ -233,6 +233,6 @@ quantisation, and storage expectations above were calculated from the stated
 sampling and byte-count formulas, then checked against the spectra, all-clip
 CSV data, and board measurements. The Mission 1 USB estimate and its measured
 gap are documented in [the LLM log](../llm_log.md); that estimate was not used
-to predict memory capacity or flash persistence. Before Mission 3, the README
-requires a separate 512-point FFT time estimate; that query and its
-measurement comparison have not yet been recorded.
+to predict memory capacity or flash persistence. The README-required 512-point
+FFT estimate is recorded there, and its relationship to the board's complete
+feature-frame timing is analyzed in [the Mission 3 report](../mission3/mission3_report.md).

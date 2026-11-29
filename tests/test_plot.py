@@ -27,6 +27,8 @@ if str(TESTS_DIR) not in sys.path:
 
 # Reuse the same reproducible spectrum calculation as the Mission 2 workbench.
 from test_audio_analysis import plot_silence_spectra
+from test_feature_extraction import features
+from team_audio import clip_list, get_clip
 
 # Keep Mission 1's input CSVs and generated figures together with its report.
 MISSION_DIR = ROOT / "docs" / "mission1"
@@ -48,6 +50,18 @@ STORAGE_DATA_FILE = MISSION2_DIR / "storage_results.csv"
 FLASH_DATA_FILE = MISSION2_DIR / "flash_results.csv"
 STORAGE_FIGURE_FILE = MISSION2_DIR / "storage_capacity.png"
 FLASH_FIGURE_FILE = MISSION2_DIR / "flash_utilization.png"
+MISSION3_DIR = ROOT / "docs" / "mission3"
+MISSION3_LOG_MEL_FILE = MISSION3_DIR / "log_mel_by_class.png"
+MISSION3_BASELINE_COMPUTE_FILE = MISSION3_DIR / "baseline_compute_probe.csv"
+MISSION3_BASELINE_STREAM_FILE = MISSION3_DIR / "baseline_feature_stream.csv"
+MISSION3_BOARD_STREAM_FILE = MISSION3_DIR / "board_feature_stream.csv"
+MISSION3_VALIDATION_FILE = MISSION3_DIR / "feature_validation.csv"
+MISSION3_SPEED_SWEEP_FILE = MISSION3_DIR / "speed_sweep.csv"
+MISSION3_OPTIMIZATION_FIGURE_FILE = MISSION3_DIR / "optimization_before_after.png"
+MISSION3_PORT_FIGURE_FILE = MISSION3_DIR / "port_setting_comparison.png"
+MISSION3_SPEED_FIGURE_FILE = MISSION3_DIR / "speed_delivery.png"
+MISSION3_LATENCY_FIGURE_FILE = MISSION3_DIR / "speed_latency.png"
+MISSION3_VALIDATION_FIGURE_FILE = MISSION3_DIR / "numpy_validation_error.png"
 
 
 def read_speed_zero_trials() -> tuple[dict[int, list[float]], list[float]]:
@@ -638,6 +652,376 @@ def plot_mission2_flash_utilization() -> Path:
     return FLASH_FIGURE_FILE
 
 
+def plot_mission3_log_mel_by_class(team: int = 24) -> Path:
+    """Plot one filtered 16 kHz log-mel example for each of the six classes."""
+    class_order = ["on", "off", "stop", "go", "_unknown", "_silence"]
+    example_by_class: dict[str, int] = {}
+    # Keep the first dataset clip per label so the same example is selected on every run.
+    for clip_id, label in clip_list(team):
+        example_by_class.setdefault(label, clip_id)
+    missing = [label for label in class_order if label not in example_by_class]
+    if missing:
+        raise ValueError(f"Missing Mission 3 example clips for classes: {missing}")
+
+    fig, axes = plt.subplots(3, 2, figsize=(11.2, 9.0), constrained_layout=True)
+    image = None
+    for ax, label in zip(axes.flat, class_order):
+        clip_id = example_by_class[label]
+        # Use the same filtered source rate and feature settings for every class.
+        samples = get_clip(team, clip_id, fs=16_000, antialias=True)
+        values = features(samples, fs=16_000, win=480, hop=320, nfft=512, mels=40)
+        # Frame centres advance by one hop; this gives the displayed time-axis duration.
+        duration = max(0.0, (values.shape[0] - 1) * 320 / 16_000)
+        image = ax.imshow(
+            values.T,
+            origin="lower",
+            aspect="auto",
+            extent=(0.0, duration, 0, values.shape[1]),
+            cmap="magma",
+            vmin=-100,
+            vmax=0,
+            interpolation="nearest",
+        )
+        ax.set_title(f"{label} — clip {clip_id}")
+        ax.set_xlabel("Time (s)")
+        ax.set_ylabel("Mel band")
+        ax.set_yticks([0, 10, 20, 30, 39])
+
+    if image is None:
+        raise RuntimeError("No class plots were generated")
+    fig.colorbar(image, ax=list(axes.flat), label="Log-mel power (dB)", shrink=0.86)
+    fig.suptitle("Log-mel examples — 16 kHz, 30 ms window, 20 ms hop")
+    fig.savefig(MISSION3_LOG_MEL_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return MISSION3_LOG_MEL_FILE
+
+
+def read_mission3_rows(path: Path) -> list[dict[str, str]]:
+    """Read one Mission 3 CSV and fail clearly if its evidence is missing."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Mission 3 plot input is missing: {path}")
+    with path.open("r", newline="", encoding="utf-8-sig") as source:
+        rows = list(csv.DictReader(source))
+    if not rows:
+        raise ValueError(f"Mission 3 plot input has no data rows: {path}")
+    return rows
+
+
+def plot_mission3_optimization_comparison() -> Path:
+    """Compare direct-DFT baseline timing and frame delivery with optimized runs."""
+    before_compute = read_mission3_rows(MISSION3_BASELINE_COMPUTE_FILE)[0]
+    before_stream = read_mission3_rows(MISSION3_BASELINE_STREAM_FILE)[0]
+    optimized = read_mission3_rows(MISSION3_BOARD_STREAM_FILE)
+    default_rows = [row for row in optimized if row["setting"] == "win480_hop320_40mel"]
+    by_port = {
+        port: [row for row in default_rows if row["port"] == port]
+        for port in ("COM7", "COM6")
+    }
+    if any(not rows for rows in by_port.values()):
+        raise ValueError("Optimization plot requires default-feature results from COM7 and COM6")
+
+    # The before timing probe collected seven frames; the optimized timing averages two 10 s runs.
+    # Use the baseline probe once and average the two measured optimized trials per port.
+    compute_values = [float(before_compute["mean_compute_us"])] + [
+        statistics.mean(float(row["compute_mean_us"]) for row in by_port[port])
+        for port in ("COM7", "COM6")
+    ]
+    labels = ["Direct DFT\nCOM7 baseline\n(n=7 frames)",
+              "Radix-2 FFT\nCOM7 (2 runs)", "Radix-2 FFT\nCOM6 (2 runs)"]
+    colors = ["#9b5d4d", "#25768c", "#d18a2f"]
+    fig, axes = plt.subplots(1, 2, figsize=(12.0, 5.3), constrained_layout=True)
+
+    bars = axes[0].bar(range(3), compute_values, color=colors, width=0.68)
+    axes[0].set_yscale("log")
+    axes[0].set_xticks(range(3), labels)
+    axes[0].set_ylabel("Mean compute time per frame (μs, log scale)")
+    axes[0].set_title("Feature computation")
+    axes[0].grid(True, axis="y", which="both", alpha=0.22)
+    axes[0].set_axisbelow(True)
+    for bar, value in zip(bars, compute_values):
+        # Keep units readable across the multi-order-of-magnitude optimization.
+        label = f"{value / 1_000_000:.3f} s" if value >= 1_000_000 else f"{value / 1_000:.3f} ms"
+        axes[0].annotate(label, (bar.get_x() + bar.get_width() / 2, value),
+                         xytext=(0, 5), textcoords="offset points", ha="center", fontsize=8)
+
+    # Compare the 10-second direct-DFT stream with the optimized default streams.
+    # Normalize received feature frames by each run's own expected frame count.
+    delivery_values = [
+        100.0 * float(before_stream["frames_received"]) / float(before_stream["expected_features"])
+    ]
+    delivery_values.extend(
+        statistics.mean(
+            100.0 * float(row["received_features"]) / float(row["expected_features"])
+            for row in by_port[port]
+        )
+        for port in ("COM7", "COM6")
+    )
+    bars = axes[1].bar(range(3), delivery_values, color=colors, width=0.68)
+    axes[1].axhline(100, color="#354b59", linestyle="--", linewidth=1)
+    axes[1].set_ylim(0, 112)
+    axes[1].set_xticks(range(3), labels)
+    axes[1].set_ylabel("Expected feature frames received (%)")
+    axes[1].set_title("Ten-second stream delivery")
+    axes[1].grid(True, axis="y", alpha=0.22)
+    axes[1].set_axisbelow(True)
+    for bar, value in zip(bars, delivery_values):
+        axes[1].annotate(f"{value:.1f}%", (bar.get_x() + bar.get_width() / 2, value),
+                         xytext=(0, 5), textcoords="offset points", ha="center", fontsize=8)
+
+    fig.suptitle("Direct DFT baseline versus radix-2 FFT")
+    fig.savefig(MISSION3_OPTIMIZATION_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return MISSION3_OPTIMIZATION_FIGURE_FILE
+
+
+def plot_mission3_port_setting_comparison() -> Path:
+    """Compare compute, lag, and estimated feature return for both ports/settings."""
+    rows = read_mission3_rows(MISSION3_BOARD_STREAM_FILE)
+    settings = ["win480_hop320_40mel", "win400_hop160_13mfcc"]
+    setting_labels = ["40 log-mel\n30 ms / 20 ms", "13 MFCC\n25 ms / 10 ms"]
+    ports = [("COM7", "ESP32-S3 native USB CDC", "#25768c"),
+             ("COM6", "CH343 USB-to-UART", "#d18a2f")]
+    # Build matching trial groups for every serial interface and feature configuration.
+    grouped = {
+        (port, setting): [row for row in rows if row["port"] == port and row["setting"] == setting]
+        for port, _, _ in ports for setting in settings
+    }
+    if any(not group for group in grouped.values()):
+        raise ValueError("Port comparison plot is missing a port/configuration combination")
+
+    x = [0, 1]
+    width = 0.34
+    fig, axes = plt.subplots(1, 3, figsize=(15.2, 5.3))
+    # Timing and lag are measured per run; show the trial standard deviation as error bars.
+    metric_specs = [
+        ("compute_mean_us", "Compute per frame (μs)", "Mean compute_us"),
+        ("lag_mean_ms", "Mean feature lag (ms)", "Mean lag_s"),
+    ]
+    for ax, (field, ylabel, title) in zip(axes[:2], metric_specs):
+        for port_index, (port, interface, color) in enumerate(ports):
+            values = [
+                statistics.mean(float(row[field]) for row in grouped[(port, setting)])
+                for setting in settings
+            ]
+            spread = [
+                statistics.stdev(float(row[field]) for row in grouped[(port, setting)])
+                if len(grouped[(port, setting)]) > 1 else 0.0
+                for setting in settings
+            ]
+            positions = [position + (port_index - 0.5) * width for position in x]
+            bars = ax.bar(positions, values, width, yerr=spread, capsize=3,
+                          label=f"{port} — {interface}", color=color)
+            for bar, value in zip(bars, values):
+                ax.annotate(f"{value:.1f}", (bar.get_x() + bar.get_width() / 2, value),
+                            xytext=(0, 4), textcoords="offset points", ha="center", fontsize=7)
+        ax.set_xticks(x, setting_labels)
+        ax.set_ylabel(ylabel)
+        ax.set_title(title)
+        ax.grid(True, axis="y", alpha=0.22)
+        ax.set_axisbelow(True)
+
+    # The framed return depends on dimension and hop, not on the transport port.
+    # Average across both ports because feature packet size is independent of transport type.
+    rate_values = [
+        statistics.mean(float(row["feature_return_bytes_per_second_estimate"])
+                         for row in grouped[(port, setting)])
+        for setting in settings for port, _, _ in ports
+    ]
+    setting_rates = [statistics.mean(rate_values[index:index + 2]) for index in (0, 2)]
+    bars = axes[2].bar(x, setting_rates, width=0.58, color=["#527f69", "#775b94"])
+    axes[2].set_xticks(x, setting_labels)
+    axes[2].set_ylabel("Estimated framed return rate (B/s)")
+    axes[2].set_title("Feature return volume\n(summary packet excluded)")
+    axes[2].grid(True, axis="y", alpha=0.22)
+    axes[2].set_axisbelow(True)
+    for bar, value in zip(bars, setting_rates):
+        axes[2].annotate(f"{value:,.0f}", (bar.get_x() + bar.get_width() / 2, value),
+                         xytext=(0, 4), textcoords="offset points", ha="center", fontsize=8)
+
+    # Keep the two port labels outside the plotting areas so they do not cover bars.
+    port_handles = [Patch(facecolor=color, label=f"{port} — {interface}")
+                    for port, interface, color in ports]
+    fig.legend(handles=port_handles, loc="lower center", ncol=2, frameon=False)
+    fig.suptitle("Port and feature-setting comparison — two 10-second runs each", y=0.99)
+    fig.tight_layout(rect=(0, 0.10, 1, 0.94))
+    fig.savefig(MISSION3_PORT_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return MISSION3_PORT_FIGURE_FILE
+
+
+def plot_mission3_speed_delivery() -> Path:
+    """Plot received packet/frame percentages across the tested speed settings."""
+    rows = read_mission3_rows(MISSION3_SPEED_SWEEP_FILE)
+    # Treat speed=0 as a separate unpaced category instead of placing it at numeric zero.
+    speeds = sorted({float(row["speed_setting"]) for row in rows}, key=lambda value: (-1 if value == 0 else value))
+    speed_positions = {speed: index for index, speed in enumerate(speeds)}
+    panels = [("COM7", False), ("COM6", False), ("COM7", True), ("COM6", True)]
+    fig, axes = plt.subplots(2, 2, figsize=(13.2, 8.4), sharex=True, sharey=True,
+                             constrained_layout=True)
+    for ax, (port, features_on) in zip(axes.flat, panels):
+        panel_rows = [
+            row for row in rows
+            if row["port"] == port and row["features_enabled"].lower() == str(features_on).lower()
+        ]
+        panel_rows.sort(key=lambda row: speed_positions[float(row["speed_setting"])])
+        x_values, percentages = [], []
+        for row in panel_rows:
+            if features_on:
+                # Feature-enabled runs are judged by returned feature count versus expectation.
+                numerator = float(row["received_features"])
+                denominator = float(row["expected_features"])
+            else:
+                # Transport-only runs are judged by board data frames versus sent packets.
+                numerator = float(row["board_data_frames_received"])
+                denominator = float(row["packets_sent"])
+            x_values.append(speed_positions[float(row["speed_setting"])])
+            percentages.append(100.0 * numerator / denominator if denominator else 0.0)
+
+        # Open circles mark runs with loss; filled points reached the full count.
+        # Use categorical points: speed=0 is an unpaced mode, not a numeric value.
+        for x_value, percent, row in zip(x_values, percentages, panel_rows):
+            complete = percent >= 100.0
+            ax.scatter(x_value, percent, s=45,
+                       facecolors="#2c806c" if complete else "white",
+                       edgecolors="#2c806c" if complete else "#b5483f",
+                       linewidths=1.5, zorder=2)
+            if not complete:
+                denominator = float(row["expected_features"] if features_on else row["packets_sent"])
+                numerator = float(row["received_features"] if features_on else row["board_data_frames_received"])
+                ax.annotate(f"-{int(denominator - numerator)}", (x_value, percent),
+                            xytext=(0, -13), textcoords="offset points", ha="center",
+                            fontsize=7, color="#9e332d")
+        ax.axhline(100, color="#354b59", linestyle="--", linewidth=1)
+        interface = "native USB CDC" if port == "COM7" else "CH343 USB-UART"
+        mode = "features on" if features_on else "features off"
+        ax.set_title(f"{port} — {interface}, {mode}")
+        ax.set_ylim(0, 108)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.grid(True, axis="y", alpha=0.2)
+        ax.set_axisbelow(True)
+        ax.set_xticks(range(len(speeds)), ["0*" if speed == 0 else f"{speed:g}" for speed in speeds])
+
+    for ax in axes[-1]:
+        ax.set_xlabel("Requested speed setting (* = unpaced maximum-link mode)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Data packets or features received (%)")
+    fig.suptitle("Speed sweep — each point is a two-second run")
+    fig.savefig(MISSION3_SPEED_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return MISSION3_SPEED_FIGURE_FILE
+
+
+def plot_mission3_speed_latency() -> Path:
+    """Relate requested speed to mean and maximum lag for feature-on runs."""
+    rows = read_mission3_rows(MISSION3_SPEED_SWEEP_FILE)
+    fig, ax = plt.subplots(figsize=(9.8, 5.8), constrained_layout=True)
+    port_styles = [("COM7", "ESP32-S3 native USB CDC", "#25768c"),
+                   ("COM6", "CH343 USB-to-UART", "#d18a2f")]
+    for port, interface, color in port_styles:
+        # Unpaced trials have no requested interval, so only positive speed settings are plotted.
+        port_rows = [
+            row for row in rows
+            if row["port"] == port
+            and row["features_enabled"].lower() == "true"
+            and float(row["speed_setting"]) > 0
+            and row["lag_mean_ms"]
+            and row["lag_max_ms"]
+        ]
+        port_rows.sort(key=lambda row: float(row["speed_setting"]))
+        speeds = [float(row["speed_setting"]) for row in port_rows]
+        mean_lag = [float(row["lag_mean_ms"]) for row in port_rows]
+        max_lag = [float(row["lag_max_ms"]) for row in port_rows]
+        ax.plot(speeds, mean_lag, marker="o", linestyle="--", color=color,
+                label=f"{port} mean — {interface}")
+        ax.plot(speeds, max_lag, marker="s", linestyle="-", color=color,
+                label=f"{port} maximum — {interface}")
+
+    # The 20 ms reference is the default 40-band hop interval.
+    ax.axhline(20, color="#6c374a", linestyle=":", linewidth=1.5, label="20 ms default hop")
+    ax.set_yscale("log")
+    ax.set_xlabel("Requested speed multiplier")
+    ax.set_ylabel("Frame arrival lag (ms, log scale)")
+    ax.set_title("Feature-on latency — unpaced speed=0 has no lag estimate")
+    ax.grid(True, which="both", alpha=0.22)
+    ax.set_axisbelow(True)
+    ax.legend(fontsize=8, frameon=False, ncol=2)
+    fig.savefig(MISSION3_LATENCY_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return MISSION3_LATENCY_FIGURE_FILE
+
+
+def plot_mission3_validation_error() -> Path:
+    """Compare host C++ and board outputs with NumPy by configuration and signal."""
+    host_rows = read_mission3_rows(MISSION3_VALIDATION_FILE)
+    board_rows = read_mission3_rows(MISSION3_BOARD_STREAM_FILE)
+    configs = ["30ms_40mel", "25ms_13mfcc"]
+    config_labels = ["40 log-mel\n30 ms / 20 ms", "13 MFCC\n25 ms / 10 ms"]
+    signals = ["silence", "impulse", "tone_1khz", "random_i16"]
+    config_aliases = {
+        "30ms_40mel": "win480_hop320_40mel",
+        "25ms_13mfcc": "win400_hop160_13mfcc",
+    }
+    fig, axes = plt.subplots(1, 2, figsize=(13.0, 5.5), constrained_layout=True)
+    x = list(range(len(signals)))
+    width = 0.36
+    host_colors = ["#25768c", "#775b94"]
+    for index, (config, label) in enumerate(zip(configs, config_labels)):
+        # Use the worst measured signal error per host configuration to show a conservative bound.
+        values = []
+        for signal in signals:
+            matching = [
+                float(row["max_abs_error"])
+                for row in host_rows
+                if row["configuration"] == config and row["signal"] == signal
+            ]
+            if not matching:
+                raise ValueError(f"No host validation result for {config}/{signal}")
+            values.append(max(matching))
+        positions = [position + (index - 0.5) * width for position in x]
+        # A symlog axis keeps exact-zero silence error visible with the small errors.
+        axes[0].bar(positions, values, width, color=host_colors[index], label=label)
+    axes[0].axhline(0.05, color="#a43f36", linestyle="--", linewidth=1.2,
+                    label="0.05 tolerance")
+    axes[0].set_yscale("symlog", linthresh=1e-6)
+    axes[0].set_xticks(x, ["Silence", "Impulse", "1 kHz tone", "Random int16"])
+    axes[0].set_ylabel("Maximum absolute output error")
+    axes[0].set_title("Host C++ harness versus NumPy")
+    axes[0].grid(True, axis="y", which="both", alpha=0.2)
+    axes[0].set_axisbelow(True)
+    axes[0].legend(fontsize=8, frameon=False)
+
+    ports = [("COM7", "native USB CDC", "#25768c"),
+             ("COM6", "CH343 USB-UART", "#d18a2f")]
+    for index, (port, interface, color) in enumerate(ports):
+        # Collapse each board port/configuration to its maximum measured frame error.
+        values = []
+        for config in configs:
+            matching = [
+                float(row["numpy_board_max_abs_error"])
+                for row in board_rows
+                if row["port"] == port and row["setting"] == config_aliases[config]
+            ]
+            if not matching:
+                raise ValueError(f"No board validation result for {port}/{config}")
+            values.append(max(matching))
+        positions = [position + (index - 0.5) * width for position in range(len(configs))]
+        axes[1].bar(positions, values, width, color=color, label=f"{port} — {interface}")
+    axes[1].axhline(0.05, color="#a43f36", linestyle="--", linewidth=1.2,
+                    label="0.05 tolerance")
+    axes[1].set_yscale("log")
+    axes[1].set_xticks(range(len(configs)), config_labels)
+    axes[1].set_ylabel("Maximum absolute output error (log scale)")
+    axes[1].set_title("Board stream versus NumPy, same int16 samples")
+    axes[1].grid(True, axis="y", which="both", alpha=0.2)
+    axes[1].set_axisbelow(True)
+    axes[1].legend(fontsize=8, frameon=False)
+
+    fig.suptitle("Numerical agreement — every measured output is below 0.05")
+    fig.savefig(MISSION3_VALIDATION_FIGURE_FILE, dpi=180, facecolor="white")
+    plt.close(fig)
+    return MISSION3_VALIDATION_FIGURE_FILE
+
+
 def generate_mission1_plots() -> list[Path]:
     """Regenerate Mission 1 plots and return their artifact paths."""
     # Add Mission 1 outputs here so the runner can validate the full figure set.
@@ -659,6 +1043,18 @@ def generate_mission2_plots() -> list[Path]:
         plot_mission2_format_selection(),
         plot_mission2_storage_capacity(),
         plot_mission2_flash_utilization(),
+    ]
+
+
+def generate_mission3_plots() -> list[Path]:
+    """Regenerate Mission 3 feature examples and comparisons from its CSV data."""
+    return [
+        plot_mission3_log_mel_by_class(team=24),
+        plot_mission3_optimization_comparison(),
+        plot_mission3_port_setting_comparison(),
+        plot_mission3_speed_delivery(),
+        plot_mission3_speed_latency(),
+        plot_mission3_validation_error(),
     ]
 
 

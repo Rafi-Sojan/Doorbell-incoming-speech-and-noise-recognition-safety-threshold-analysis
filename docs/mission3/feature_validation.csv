@@ -1,0 +1,9 @@
+configuration,signal,frames,outputs_per_frame,max_abs_error
+25ms_13mfcc,silence,3,13,2.70336759e-05
+25ms_13mfcc,impulse,3,13,1.07370699e-06
+25ms_13mfcc,tone_1khz,3,13,0.0156549405
+25ms_13mfcc,random_i16,9,13,3.81322032e-06
+30ms_40mel,silence,3,40,0
+30ms_40mel,impulse,3,40,2.1000861e-06
+30ms_40mel,tone_1khz,3,40,0.0177005843
+30ms_40mel,random_i16,9,40,2.23515455e-06

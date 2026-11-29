@@ -88,12 +88,12 @@ Stream with `feat=False, store="none"` so the board only receives.
 
 **Before Mission 3:** ask an LLM how long a 512-point FFT takes on an ESP32-S3. Log its answer.
 
-- [ ] Write `features(x, fs, win, hop, nfft, mels, mfcc)` in NumPy, following the recipe in section 5.
-- [ ] Plot the log-mel features of one clip of each class.
-- [ ] Stream 10 s at `speed=1` with features on, using the starter. Read `compute_us` and `lag_s`. Is the board keeping up? Compare what happens on the USB port and on the COM port.
-- [ ] **Code:** make `features.h` fast enough. Every output must stay within **0.05 dB** of your NumPy version. Record the time per frame before and after.
-- [ ] Find the fastest `speed` with features off and with features on. Which is the bottleneck: the pipe or the compute?
-- [ ] Try win 25 ms / hop 10 ms, and 13 MFCCs instead of 40 log-mel values. Report the compute time and the bytes sent back.
+- [X] Write `features(x, fs, win, hop, nfft, mels, mfcc)` in NumPy, following the recipe in section 5.
+- [X] Plot the log-mel features of one clip of each class.
+- [X] Stream 10 s at `speed=1` with features on, using the starter. Read `compute_us` and `lag_s`. Is the board keeping up? Compare what happens on the USB port and on the COM port.
+- [X] **Code:** make `features.h` fast enough. Every output must stay within **0.05 dB** of your NumPy version. Record the time per frame before and after.
+- [X] Find the fastest `speed` with features off and with features on. Which is the bottleneck: the pipe or the compute?
+- [X] Try win 25 ms / hop 10 ms, and 13 MFCCs instead of 40 log-mel values. Report the compute time and the bytes sent back.
 
 > **Clues.** Count how many times the starter calls `cosf` and `sinf` per frame. Look up "twiddle factor table" and "radix-2 FFT". Espressif ships a DSP library for this chip (ESP-DSP); you may use it if you can explain what it does. Compare the board and NumPy on the **same quantised** samples.
 

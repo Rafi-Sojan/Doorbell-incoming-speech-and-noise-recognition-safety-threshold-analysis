@@ -1,13 +1,13 @@
 # Client Commitment Memo — The Doorbell's Ears
 
 **To:** Client
-**Subject:** Audio acquisition, board transfer, and recording-storage configuration
-**Status:** Mission 2 flash and PSRAM storage behavior verified; feature performance and classifier validation remain open
+**Subject:** Audio acquisition, board transfer, recording storage, and feature processing
+**Status:** Mission 2 storage and Mission 3 feature performance verified; dataset loss accounting and classifier validation remain open
 
 This memo separates measured capabilities from proposed operating choices.
-Mission 2 verified the audio representation and storage path for the supplied
-144-clip dataset. Final deployment approval remains dependent on the feature,
-loss-accounting, and laptop-versus-board evaluations in Missions 3–5.
+Missions 2 and 3 verified the supplied dataset's storage path and the board's
+feature pipeline. Final deployment approval remains dependent on the
+loss-accounting and laptop-versus-board evaluations in Missions 4 and 5.
 
 ### Audio acquisition and quantisation
 
@@ -33,7 +33,13 @@ carried about 93,057 wire B/s in the matching packet-size test, approximately
 2.85 times the real-time requirement. The two-second real-time test passed
 with the expected sample count and no reported CRC errors, sequence gaps, or
 UART errors. COM7 is the ESP32-S3 native USB CDC port and is not clocked by a
-UART baud setting.
+UART baud setting. In Mission 3, both COM6 and COM7 also completed two 10-second
+feature-enabled runs at `speed=1` with no missing input packets, feature
+frames, CRC errors, or sequence gaps. The measured average lag was 21.6 ms on
+COM6 and 15.7 ms on COM7 for the default 20 ms hop. This supports the tested
+loss-free `speed=1` stream, although maximum lag exceeded one hop on both
+ports. Strict per-frame deadlines therefore need further timing review; the
+data supports no-loss operation at `speed=1`, not a stronger latency guarantee.
 
 ### Recording and storage
 
@@ -57,12 +63,21 @@ volatile memory. The before-and-after evidence is in
 
 ### Feature processing and return bandwidth
 
-The proposed feature settings remain `win=480`, `hop=320`, `nfft=512`, and 40
-log-mel outputs. The 20 ms hop gives a real-time compute budget of 20,000 us
-per frame. The calculated steady feature return is 9,050 B/s on either active
-link, COM6 or COM7, including metadata and framing. Board `compute_us` has not
-yet been validated with features enabled; Mission 3 must confirm that the
-board meets the per-frame budget and the required numerical agreement.
+The validated default feature settings are `win=480`, `hop=320`, `nfft=512`,
+and 40 log-mel outputs. The 20 ms hop gives a 20,000 μs frame interval. Two
+10-second trials on each port measured mean compute times of 1,622.7 μs on
+COM7 and 1,627.8 μs on COM6, with every expected feature frame received. The
+alternate `win=400`, `hop=160`, 13-MFCC configuration averaged 1,648.6 μs on
+COM7 and 1,650.6 μs on COM6, also returning all expected frames within its
+10 ms hop interval.
+
+The optimized C++ pipeline stayed within 0.05 of the NumPy implementation in
+the host validation suite. On the board, the largest same-quantized-sample
+absolute difference was below 0.000108 for both configurations. The finite
+10-second default stream returned 90,319 framed feature bytes (9,031.9 B/s);
+the MFCC setting returned 72,854 bytes (7,285.4 B/s), excluding the summary
+packet. These are verified stream measurements and protocol-derived byte
+counts, respectively.
 
 ### Data integrity and laptop comparison
 
@@ -75,8 +90,10 @@ accuracy or deployment-performance claim is made here.
 
 ### Principal risk and next gates
 
-The storage path is verified, but the selected int8 setting has lower SQNR on
-the `_silence` class than on word classes. Mission 3 must measure feature
-compute and numerical agreement; Mission 4 must complete loss accounting; and
-Mission 5 must quantify domain shift and classifier performance before the
-configuration is approved for deployment.
+The storage path and tested feature pipeline are verified, but the selected
+int8 setting has lower SQNR on the `_silence` class than on word classes.
+High-speed probes also showed that loss-free delivery does not guarantee
+low-latency delivery: keep `speed=1` for the current configuration. Mission 4
+must complete full-dataset loss accounting and labeling; Mission 5 must
+quantify domain shift and classifier performance before the configuration is
+approved for deployment.

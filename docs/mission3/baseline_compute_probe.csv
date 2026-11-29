@@ -1,0 +1,2 @@
+stage,port,interface,signal_seconds,expected_features,received_features,lost_features,mean_compute_us,median_compute_us,max_compute_us,mean_lag_ms,max_lag_ms,summary
+before_fft_optimization,COM7,ESP32-S3 native USB CDC,2,99,7,92,1863786.4285714286,1855703.0,1911047,7439.377071428517,12953.263600000013,{}
