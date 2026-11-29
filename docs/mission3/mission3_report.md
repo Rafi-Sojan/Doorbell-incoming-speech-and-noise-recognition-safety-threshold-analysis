@@ -271,5 +271,5 @@ and therefore provides the direct optimization result.
 
 The README-required 512-point FFT estimate and its measurement scope are
 recorded in [the LLM log](../llm_log.md). The estimate refers to an isolated
-FFT kernel; the board's `compute_us` is the full feature calculation. The
+FFT kernel; the board's `compute_us` is the full feature calculation. need to proceed with mission 4
 
